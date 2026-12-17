@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Tamio",
+    "description": "在侧边栏新增 Tamio 面板，用于管理 SSH 主机、密钥、代码片段、端口转发、命令执行、Agent 活动记录与 MCP 连接。可按实时指标搜索主机、导出 SSH 配置，并针对指定主机、分组、标签或全部主机执行命令。所有更改与命令仍需经 Tamio 原生批准。插件会复用已有的 tamio MCP 服务以免重复，仅在不存在时注册；将 exposeMcpTools 设为 false 可跳过注册。需要 macOS 以及已启用 MCP 服务的 Tamio。"
+  }
+}

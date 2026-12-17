@@ -1,0 +1,10 @@
+- insert:
+    - id: tamio
+      name: dsh-tamio
+      config:
+        appPath: /Applications/Tamio.app
+        socketPath: ''
+        mcpServerName: tamio
+        exposeMcpTools: true
+        toolLoading: eager
+        launchOnConnect: true
