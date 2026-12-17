@@ -9,7 +9,7 @@
 [简体中文](./README.md) | **English**
 
 [![dsh-plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4f7cff)](https://github.com/topics/dsh-plugin)
-[![version](https://img.shields.io/badge/version-0.1.0-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.0)
+[![version](https://img.shields.io/badge/version-0.1.1-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.1)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
@@ -51,7 +51,7 @@ dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
 
 Confirm that the bundle and its `tamio` row are enabled after installation. If **Tamio** does not appear in the sidebar immediately, refresh the page or restart DSH.
 
-You can also download `dsh-tamio-0.1.0.tgz` from [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest), unpack it, and enter the directory containing `package.json` in **Add plugin**.
+You can also download `dsh-tamio-0.1.1.tgz` from [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest), unpack it, and enter the directory containing `package.json` in **Add plugin**.
 
 ### From source
 

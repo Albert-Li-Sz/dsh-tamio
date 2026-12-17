@@ -9,7 +9,7 @@
 **简体中文** | [English](./README.en.md)
 
 [![dsh-plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4f7cff)](https://github.com/topics/dsh-plugin)
-[![version](https://img.shields.io/badge/version-0.1.0-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.0)
+[![version](https://img.shields.io/badge/version-0.1.1-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.1)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
@@ -51,7 +51,7 @@ dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
 
 安装后确认插件包和 `tamio` 行已启用。如果侧边栏没有立刻出现 **Tamio**，刷新页面或重启 DSH。
 
-也可以从 [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest) 下载 `dsh-tamio-0.1.0.tgz`，解压后在 **Add plugin** 中填写解压后包含 `package.json` 的目录。
+也可以从 [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest) 下载 `dsh-tamio-0.1.1.tgz`，解压后在 **Add plugin** 中填写解压后包含 `package.json` 的目录。
 
 ### 从源码
 

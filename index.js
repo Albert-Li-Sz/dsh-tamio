@@ -17,7 +17,7 @@ export function apply(ctx, rawConfig = {}) {
     appPath: paths.appPath,
     socketPath: paths.socketPath,
     clientName: 'dsh-tamio',
-    clientVersion: '0.1.0',
+    clientVersion: '0.1.1',
   })
   const mcp = new McpIntegration({ config, paths })
 

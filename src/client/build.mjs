@@ -104,7 +104,7 @@ const allCode = codeChunks.join('\n')
 const withoutComments = allCode.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 for (const [label, regex] of [
   ['dangerouslySetInnerHTML', /dangerouslySetInnerHTML/],
-  ['eval(', /\beval\s*\(/],
+  ['dynamic eval', /\beval\s*\(/],
   ['new Function', /\bnew\s+Function\b/],
   ['console.log', /console\.log\s*\(/],
   ['innerHTML', /\.innerHTML\b/],
