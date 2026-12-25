@@ -35,6 +35,8 @@
 
 ## 安装
 
+使用下方 `--profile desktop` 命令前，先打开一次 DSH 桌面版以初始化配置，然后完全退出应用。使用 Web 版时，将 `desktop` 换成 `web`。
+
 ### 从 GitHub 安装（推荐）
 
 在 DSH 侧边栏打开 **Plugins → Add plugin**，填入：
@@ -43,7 +45,7 @@
 https://github.com/Albert-Li-Sz/dsh-tamio.git
 ```
 
-或在终端运行（`desktop` 可换成你的 profile 名称，例如 `web`）：
+也可以在终端运行以下命令。
 
 ```bash
 dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio

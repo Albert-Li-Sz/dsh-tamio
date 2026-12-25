@@ -35,6 +35,8 @@ Command output and activity text are bounded; clipped values are flagged. See [d
 
 ## Install
 
+Before running a command with `--profile desktop`, open DSH Desktop once to initialize the profile, then quit the app completely. For the Web profile, replace `desktop` with `web`.
+
 ### From GitHub (recommended)
 
 Open **Plugins → Add plugin** in the DSH sidebar and enter:
@@ -43,7 +45,7 @@ Open **Plugins → Add plugin** in the DSH sidebar and enter:
 https://github.com/Albert-Li-Sz/dsh-tamio.git
 ```
 
-Or run (`desktop` is your profile name; use `web` for the Web profile):
+You can also install from the terminal.
 
 ```bash
 dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
