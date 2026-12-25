@@ -449,7 +449,9 @@ const CSS = `
 .dsh-tamio-approvalIcon { flex: none; display: inline-flex; margin-top: 1.5px; color: var(--dsw-alias-state-business-primary, inherit); }
 
 /* MCP card --------------------------------------------------------------- */
-.dsh-tamio-mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
+.dsh-tamio-mcpMessages:empty { display: none; }
+.dsh-tamio-cardTitle .dsh-tamio-mcpToggle { font: inherit; color: inherit; }
+.dsh-tamio-mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 20px; }
 .dsh-tamio-mcpItem { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dsh-tamio-mcpLabel { font-size: 11px; line-height: 17px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--dsw-alias-label-tertiary, inherit); }
 .dsh-tamio-mcpValue { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, inherit); overflow-wrap: anywhere; }

@@ -63,7 +63,7 @@ function CommandTab({
     if (Object.keys(next).length > 0) return
     const payload = {
       targets: built.targets,
-      command: command.trim(),
+      command,
       sudo: !!sudo,
       timeout: timeoutNumber,
       concurrency: concurrencyNumber,
@@ -139,7 +139,7 @@ function CommandTab({
         h('div', { className: 'dsh-tamio-resultsHead' },
           h('h2', { className: 'dsh-tamio-resultsTitle' }, t('resultsTitle')),
           runState.status === 'done'
-            ? h('span', { className: 'dsh-tamio-note' }, t('resultsSummary', { count: asArray(runState.results).length }))
+            ? h('span', { className: 'dsh-tamio-note' }, summarizeRun(runState.results, t).message)
             : null,
           h(Button, { variant: 'ghost', size: 'sm', disabled: !!running, onClick: onClearResults }, t('resultsClear'))),
         running ? h(WaitingPanel, { t: t }) : null,

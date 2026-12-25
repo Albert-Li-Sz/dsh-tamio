@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Tamio",
-    "description": "Adds a Tamio panel to the sidebar for managing SSH hosts, keys, snippets, port forwards, command runs, agent activity and the MCP connection. Search hosts with live metrics, export SSH config, and run commands on chosen hosts, a group, a tag or every host. Changes and commands still need Tamio's native approval. Reuses an existing tamio MCP server instead of duplicating it, or registers one when none exists; set exposeMcpTools to false to skip registration. Requires macOS and Tamio with its MCP server enabled."
+    "description": "Manage SSH hosts, keys, snippets and forwards, run commands and review activity in the sidebar. Configure MCP registration, tool loading and app launch here. Requires macOS and Tamio with its MCP server enabled."
   }
 }

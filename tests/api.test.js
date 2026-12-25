@@ -352,7 +352,7 @@ test('McpIntegration leaves existing entries alone and registers only when absen
     list: () => list,
     register(name, entry) {
       registered.push({ name, entry })
-      list = [{ name, configured: false, status: { state: 'connecting', attempt: 0 } }]
+      list = [{ name, configured: true, status: { state: 'connecting', attempt: 0 } }]
       return () => {
         list = []
       }
@@ -432,4 +432,70 @@ test('McpIntegration reports disabled registration and handles manager errors sa
   assert.equal(brokenStatus.exists, false)
   assert.match(brokenStatus.message, /list failed/)
   await assert.rejects(broken.restart(), TamioError)
+})
+
+test('credentials are not forwarded in Tamio records or diagnostic messages', async () => {
+  const { api, client } = makeApi()
+  const record = { id: 'h1', name: 'demo', auth: 'password', password: 'SECRET', private_key: 'SECRET',
+    privateKey: 'SECRET', passphrase: 'SECRET', publicKey: 'test-public-key', extra: { key: 'SECRET' } }
+  for (const tool of ['list_hosts', 'list_identities']) client.responses.set(tool, [record])
+  for (const tool of ['get_host', 'add_host', 'update_host', 'add_identity']) client.responses.set(tool, record)
+  for (const [op, args] of [
+    ['overview', {}], ['host.details', { host: 'h1' }],
+    ['host.add', { address: 'test', password: 'SECRET' }],
+    ['host.update', { host: 'h1', password: 'SECRET' }],
+    ['identity.add', { name: 'test', private_key: 'PRIVATE KEY SECRET', passphrase: 'SECRET' }],
+  ]) {
+    const data = await api.call(op, args)
+    assert.doesNotMatch(JSON.stringify(data), /SECRET/)
+    if (op === 'identity.add') assert.equal(data.publicKey, record.publicKey)
+  }
+  client.responses.set('add_host', new TamioError('Refused password SECRET', 'TAMIO_DECLINED'))
+  await assert.rejects(api.call('host.add', { address: 'test', password: 'SECRET' }),
+    error => error.code === 'TAMIO_DECLINED' && !error.message.includes('SECRET'))
+})
+
+test('MCP ownership survives manager replacement and stale disposal', () => {
+  const mcp = new McpIntegration({ config: normalizeConfig({ toolLoading: 'on-demand' }),
+    paths: { mcpCommand: '/test' }, fileExists: () => true })
+  let disposed = 0
+  const manager = () => {
+    let active = false
+    return {
+      list: () => [{ name: 'tamio', configured: active, status: active
+        ? { state: 'connected', toolCount: 23, internal: 'hidden' }
+        : { state: 'failed', reason: 'cleanup' } }],
+      register() {
+        active = true
+        return () => { disposed++; active = false }
+      },
+    }
+  }
+  const old = mcp.attachManager(manager())
+  assert.equal(mcp.status().owner, 'plugin')
+  const current = mcp.attachManager(manager())
+  old()
+  assert.equal(disposed, 1)
+  assert.equal(mcp.status().owner, 'plugin')
+  assert.equal(mcp.status().toolLoading, 'on-demand')
+  assert.deepEqual(mcp.status().status, { state: 'connected', toolCount: 23 })
+  current()
+  current()
+  assert.equal(disposed, 2)
+  assert.equal(mcp.status().exists, false)
+})
+
+test('MCP registration requires a successful inventory read and ignores removed servers', async () => {
+  for (const list of [() => { throw new Error('unavailable') }, () => null]) {
+    const mcp = new McpIntegration({ config: normalizeConfig({}), paths: {}, fileExists: () => true })
+    let registers = 0
+    mcp.attachManager({ list, register() { registers++ } })
+    assert.equal(registers, 0)
+    assert.equal(mcp.status().exists, false)
+  }
+  const mcp = new McpIntegration({ config: normalizeConfig({ exposeMcpTools: false }), paths: {} })
+  mcp.attachManager({ list: () => [{ name: 'tamio', configured: false, status: { state: 'failed', reason: 'cleanup' } }] })
+  assert.equal(mcp.status().exists, false)
+  await assert.rejects(mcp.restart(), /No DSH MCP server/)
+  await assert.rejects(mcp.test(), /No DSH MCP server/)
 })

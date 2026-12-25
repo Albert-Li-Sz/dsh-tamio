@@ -9,7 +9,7 @@
 [简体中文](./README.md) | **English**
 
 [![dsh-plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4f7cff)](https://github.com/topics/dsh-plugin)
-[![version](https://img.shields.io/badge/version-0.1.1-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.1)
+[![version](https://img.shields.io/badge/version-0.2.0-0EA5E9)](./package.json)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
@@ -17,7 +17,7 @@
 > A [Tamio](https://github.com/missuo/tamio) management plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): open a Tamio panel in the DSH sidebar to manage hosts, run commands, save snippets and SSH keys, manage port forwards, review activity, and inspect, restart and test Tamio's MCP connection.
 
 > [!NOTE]
-> The plugin works through Tamio's own MCP tools and local Unix socket without modifying the DSH or Tamio installation. Passwords, private keys and passphrases are write-only. All changes and commands still require Tamio's native approval.
+> The plugin works through Tamio's own MCP tools and local Unix socket without modifying the DSH or Tamio installation. Passwords, private keys and passphrases are write-only. Resource changes and commands require Tamio's native approval.
 
 ## Features
 
@@ -51,7 +51,17 @@ dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
 
 Confirm that the bundle and its `tamio` row are enabled after installation. If **Tamio** does not appear in the sidebar immediately, refresh the page or restart DSH.
 
-You can also download `dsh-tamio-0.1.1.tgz` from [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest), unpack it, and enter the directory containing `package.json` in **Add plugin**.
+The command above installs the default branch. To try an unmerged version, append `#` and the branch name or full commit hash to the repository spec.
+
+### From a local archive
+
+Run this command in the directory containing the archive. You can leave the archive packed.
+
+```bash
+dsh plugin --profile desktop add "file:$PWD/dsh-tamio-0.2.0.tgz"
+```
+
+You can also unpack the archive and enter the absolute path of the extracted `package/` directory in **Add plugin**. Keep the directory in place while DSH links to it.
 
 ### From source
 
@@ -59,23 +69,24 @@ You can also download `dsh-tamio-0.1.1.tgz` from [Releases](https://github.com/A
 git clone https://github.com/Albert-Li-Sz/dsh-tamio.git
 cd dsh-tamio
 npm test                # unit and contract tests
-npm run check           # JavaScript syntax checks
+npm run check           # verify syntax, translations and the generated bundle
 ```
 
-The browser artifact `client.js` is committed. After editing files under `src/client/`, rebuild it with `node src/client/build.mjs`. Then install the absolute path of this checkout with **Add plugin** (or the `install_bundle` action of `plugin_manager`).
+The browser artifact `client.js` is committed. After editing files under `src/client/`, rebuild it with `npm run build`. Then install the absolute path of this checkout with **Add plugin** (or the `install_bundle` action of `plugin_manager`).
 
 ### Requirements
 
 - macOS; [Tamio](https://github.com/missuo/tamio) installed with **Settings › MCP › MCP server** enabled
-- DeepSeek Harness `^0.3.0-rc.4`, Node.js `>=22`
+- DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-alpha.1`. Tested with the Web profiles of `0.3.0-rc.4`, `0.3.0-rc.5` and [`0.4.0-alpha.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.1).
+- The plugin requires Node.js `>=22`. Desktop ships a runtime. The standalone DSH CLI versions above require `^24.22.3 || >=26.13.1`.
 - Default Tamio path `/Applications/Tamio.app`; change `appPath` / `socketPath` when installed elsewhere
 
 ## Quick start
 
 1. Open **Tamio** in the DSH sidebar.
 2. If Tamio is not running, select **Connect to Tamio**; it asks Tamio to open and waits up to 20 seconds for the local MCP socket.
-3. Use **Servers**, **Run command** and the other tabs. Requests that change resources or run commands wait for your approval in Tamio.
-4. Check the DSH `tamio` MCP server in the **MCP access** card; use **Restart MCP**, **Test MCP** or **Refresh** as needed.
+3. Commands and snippets start with no hosts selected. Choose hosts, a group, a tag or explicitly select **All servers**. Review the targets in Tamio before approving. Results summarize successes and failures.
+4. Expand the **MCP access** card to check the DSH `tamio` MCP server; use **Restart MCP**, **Test MCP** or **Refresh** as needed.
 
 ## MCP integration
 
@@ -87,11 +98,13 @@ The Host half talks to Tamio's local Unix socket with newline-delimited JSON-RPC
 | No row with that name, `exposeMcpTools: true`, and `tamio-mcp` is available | Register a plugin-owned stdio server running `<appPath>/Contents/Resources/tamio-mcp`; the registration is withdrawn when the plugin unloads or is disabled |
 | `exposeMcpTools: false`, or `tamio-mcp` cannot be found | Register nothing; existing MCP server rows are left untouched |
 
-`toolLoading` accepts `eager` (default) or `on-demand` and applies only to a server registered by the plugin. The **MCP access** card reflects DSH's MCP manager state; when no state is available the tool count shows `Unknown` rather than presenting the socket's own tool count as the DSH MCP server's count.
+`toolLoading` accepts `eager` (default) or `on-demand` and applies only to a server registered by the plugin. The **MCP access** card reflects DSH's MCP manager state; the tool count comes only from DSH. Connection and reconnection status refresh automatically. Browser requests respect the DSH Web path prefix behind a reverse proxy.
 
 ## Configuration
 
-Configuration lives in the plugin row's `config`; defaults come from this repository's `cordis.patch.yml`:
+Use **Plugins → Installed → Tamio → Settings** for automatic MCP registration, tool loading and launch on connect. Saving uses the DSH config editor and reloads the plugin. If the row already has a home-level override, DSH updates that shared override, which may affect other profiles. Wait for pending panel operations to finish before saving.
+
+Edit paths and the MCP name in the plugin row's `config`. Defaults come from `cordis.patch.yml`.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -148,9 +161,12 @@ docs/API.md            Host ↔ browser API contract
 
 ```bash
 npm test                # node --test tests/*.test.js
-npm run check           # syntax checks
-node src/client/build.mjs
+npm run build           # regenerate client.js
+npm run check           # verify syntax, translations and artifact freshness
+npm run test:dsh        # optional, uses dsh on PATH or an absolute DSH_BIN
 ```
+
+The integration test boots DSH Web in a temporary HOME and DSH_HOME. It uses a simulated Tamio socket and stdio helper to check authentication, overview, registration, probe, restart, reconnect and settings reload. It never connects to an SSH host.
 
 For local development, install this directory with **Add plugin** (which links the checkout) or use `plugin_manager`'s `install_bundle`. Rebuild `client.js` after changing browser sources. The plugin has no third-party runtime dependencies.
 

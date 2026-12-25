@@ -14,7 +14,9 @@ class ApiError extends Error {
 async function callApi(op, args) {
   let response
   try {
-    response = await fetch('/tamio/api', {
+    response = await fetch('tamio/api', {
+      mode: 'same-origin',
+      redirect: 'error',
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'same-origin',
@@ -24,12 +26,10 @@ async function callApi(op, args) {
     throw new ApiError('NETWORK', '', 0)
   }
   let payload = null
-  let parsed = false
   try {
     payload = await response.json()
-    parsed = true
   } catch (error) {
-    parsed = false
+    throw new ApiError('HTTP_' + response.status, '', response.status)
   }
   // Domain failures (and request-level 403/405/415/413 answers) carry a JSON
   // error body, so the JSON is inspected before the HTTP status is considered.
@@ -38,19 +38,24 @@ async function callApi(op, args) {
       const code = asText(payload.error.code) || ('HTTP_' + response.status)
       throw new ApiError(code, asText(payload.error.message), response.status)
     }
-    if (payload.ok === true) return payload.data
+    if (response.ok && payload.ok === true) return payload.data
   }
-  if (!parsed) throw new ApiError('HTTP_' + response.status, '', response.status)
   throw new ApiError('HTTP_' + response.status, '', response.status)
 }
 
 function errorMessage(error, t) {
   const code = error && typeof error.code === 'string' ? error.code : ''
   const detail = error && typeof error.message === 'string' ? error.message.trim() : ''
+  if (error && error.status === 401) return t('errSignIn')
+  if (code === 'FORBIDDEN' || (error && error.status === 403)) return t('errOwner')
+  if (error && error.status === 413) return t('errTooLarge')
   if (code === 'TAMIO_UNAVAILABLE') return t('errUnavailable')
   if (code === 'TAMIO_DECLINED') return t('errDeclined')
   if (code === 'TAMIO_TIMEOUT') return t('errTimeout')
   if (code === 'TAMIO_ERROR') return detail || t('errTamio')
+  if (code === 'TAMIO_BUSY') return t('settingsBusy')
+  if (code === 'SETTINGS_CHANGED') return t('settingsChanged')
+  if (code === 'SETTINGS_ERROR') return t('settingsError')
   if (code === 'NETWORK') return t('errNetwork')
   if (code === 'BAD_REQUEST') return detail || t('errHttp')
   if (code.indexOf('HTTP_') === 0) return detail ? t('errHttp') + ' (' + detail + ')' : t('errHttp')

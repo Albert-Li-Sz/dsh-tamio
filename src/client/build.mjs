@@ -27,6 +27,7 @@ const FILES = [
   'forwards.js',
   'activity.js',
   'page.js',
+  'settings.js',
   'apply.js',
 ]
 
@@ -120,7 +121,7 @@ const requireCalls = [...allCode.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)]
 check(requireCalls.length === 0, 'source chunks must not call require(); the factory prelude owns the only React require')
 // No hard-coded fetch endpoints other than the documented one.
 for (const match of allCode.matchAll(/fetch\(\s*['"]([^'"]+)['"]/g)) {
-  check(match[1] === '/tamio/api', 'unexpected fetch endpoint ' + match[1])
+  check(match[1] === 'tamio/api', 'unexpected fetch endpoint ' + match[1])
 }
 
 // ---- Styles: every class must be namespaced, no literal colors. ----
@@ -147,9 +148,9 @@ check(/\.dsh-tamio-page\s*\{/.test(cssText), 'CSS lacks .dsh-tamio-page scope')
 // ---- Assemble the module-loader artifact. ----
 const header = [
   '/* dsh-tamio browser half.',
-  ' * Talks only to the DSH Host endpoint POST /tamio/api ({op, args}) documented in docs/API.md;',
-  ' * every change and command is approved inside Tamio, never here. Generated from src/client/*.js',
-  ' * by src/client/build.mjs — edit the sources, then rebuild; do not edit this bundle by hand.',
+  ' * Talks only to the DSH Host endpoint POST /tamio/api ({op, args}) documented in docs/API.md.',
+  ' * Tamio handles approvals for resource changes and commands. DSH saves plugin settings.',
+  ' * Generated from src/client/*.js by src/client/build.mjs. Edit the sources and rebuild.',
   ' */',
   'window.__ModuleLoader__.load({',
   "  id: 'dsh-tamio',",
@@ -168,12 +169,15 @@ const footer = [
   '',
 ]
 const bundle = header.join('\n') + chunks.join('\n\n') + footer.join('\n')
-writeFileSync(outPath, bundle, 'utf8')
+const checkOnly = process.argv.includes('--check')
+if (checkOnly && readFileSync(outPath, 'utf8') !== bundle) {
+  problems.push('client.js is stale. Run npm run build and commit the result.')
+}
 
 // ---- Syntax check the final artifact with the running Node/Electron binary. ----
 let syntaxOk = true
 try {
-  execFileSync(process.execPath, ['--check', outPath], { stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  execFileSync(process.execPath, ['--check'], { input: bundle, stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
 } catch (error) {
   syntaxOk = false
   problems.push('node --check failed: ' + String(error.stderr || error.message || error))
@@ -192,5 +196,6 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(' - ' + problem)
   process.exit(1)
 }
-console.log('built ' + outPath)
+if (!checkOnly) writeFileSync(outPath, bundle, 'utf8')
+console.log((checkOnly ? 'verified ' : 'built ') + outPath)
 console.log(JSON.stringify({ ...numericChecks, syntaxOk }))

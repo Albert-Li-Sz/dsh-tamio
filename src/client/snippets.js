@@ -246,7 +246,7 @@ function SnippetRunModal({ t, snippet, hosts, onClose, reportError, afterRun, on
         ? h('section', { className: 'dsh-tamio-results', 'aria-live': 'polite' },
           h('div', { className: 'dsh-tamio-resultsHead' },
             h('h3', { className: 'dsh-tamio-resultsTitle' }, t('resultsTitle')),
-            h('span', { className: 'dsh-tamio-note' }, t('resultsSummary', { count: results.length }))),
+            h('span', { className: 'dsh-tamio-note' }, summarizeRun(results, t).message)),
           h(ResultsList, { t: t, results: results }))
         : null))
 }

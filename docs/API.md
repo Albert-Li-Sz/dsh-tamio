@@ -7,10 +7,9 @@ The browser half talks to one authenticated, owner-only Host endpoint:
 Every response is JSON. Success is `{ "ok": true, "data": <value> }`. Failure is
 `{ "ok": false, "error": { "code": "<code>", "message": "<human readable>" } }`.
 The endpoint requires a live DSH owner Peer; anonymous requests are refused by
-the WebServer. A `GET` returns 405.
+the WebServer. The adapter also rejects missing and non-owner Peers. An authenticated owner `GET` returns 405. The browser resolves `tamio/api` relative to the DSH document, preserving any proxy prefix.
 
-All operations call Tamio's own MCP tools over its per-user Unix socket (or read
-the live `mcpManager` status). Tamio remains the authority for validation,
+Panel operations use Tamio’s Unix socket, the DSH MCP manager or the DSH config editor. Tamio remains the authority for validation,
 keychain data and user approval. No operation accepts or returns a stored
 password, private key or passphrase; password/private-key inputs are write-only.
 
@@ -20,6 +19,7 @@ password, private key or passphrase; password/private-key inputs are write-only.
 
 ```js
 {
+  launchOnConnect: boolean,
   app: {
     installed: boolean,
     appPath: string,
@@ -36,7 +36,8 @@ password, private key or passphrase; password/private-key inputs are write-only.
   mcp: {
     serverName: string,
     managerAvailable: boolean,
-    exists: boolean,
+    exists: boolean, // excludes removed entries retained for cleanup
+    registrationEnabled?: boolean,
     registeredByPlugin: boolean,
     owner: "plugin" | "configured" | "other" | "none",
     toolLoading: string | null,
@@ -93,11 +94,16 @@ tool, hosts, hostNames, summary, detail, outcome, task?, results, steps? }`.
   toolNames?: string[], truncated?: boolean, message?: string }`.
   Runs `mcpManager.probe` without changing the live connection.
 
+## Plugin settings
+
+- `settings.get` returns `{ revision, editable, mcpServerName, exposeMcpTools, launchOnConnect, toolLoading }`. The revision is scoped to this plugin instance.
+- `settings.save` accepts only `{ revision, exposeMcpTools: boolean, launchOnConnect: boolean, toolLoading: "eager" | "on-demand" }` and returns `{ saved: true }`. Read settings again after saving. DSH applies the current row through its config editor and may reload the plugin. Paths and server names cannot be changed through this endpoint.
+- `SETTINGS_CHANGED` requires a fresh read. `TAMIO_BUSY` prevents overlapping saves and edits while panel work is pending. `SETTINGS_ERROR` reports an editor failure without forwarding the profile document.
+
 ## Management operations
 
 Each operation maps directly to the Tamio MCP tool of the same meaning. They
-wait for Tamio's native approval and may take as long as the user takes to
-answer. After success the UI reloads `overview` (or `activity.list`).
+wait for Tamio's native approval except for external activity notes (`activity.log`), which are recorded directly. After success the UI reloads `overview` (or `activity.list`).
 
 - `host.add`: `{ address, name?, port?, username?, group?, tags?,
   comment?, identity?, password?, auth?: "none", proxy_command? }` → `Host`.
@@ -151,4 +157,4 @@ must not echo input bodies (which may contain secrets) in error messages.
 Domain failures (including `BAD_REQUEST` and the Tamio codes) return HTTP 200
 with `{ ok: false, error }`; callers should parse JSON before checking `ok`.
 Request-level failures still carry the same JSON envelope: non-POST is 405,
-wrong media type is 415, too-large bodies are 413, and a non-owner Peer is 403.
+wrong media type is 415, too-large bodies are 413, and a missing or non-owner Peer is 403 at the adapter. Invalid UTF-8 is rejected.

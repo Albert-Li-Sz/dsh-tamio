@@ -4,6 +4,12 @@ function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh: zh, en: en }), 'tamio: locale dictionaries')
   boundT = ctx.locale.bind(NS)
 
+  ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+    name: 'plugins.bundle.config',
+    key: 'dsh-tamio',
+    locale: NS,
+  }, TamioSettings))
+
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
     key: 'tamio',

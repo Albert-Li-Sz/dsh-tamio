@@ -12,7 +12,7 @@ function useTargetSelection(hosts, control) {
   const hostList = useMemo(() => normalizeHosts(hosts), [hosts])
   const groups = useMemo(() => uniqueStrings(hostList.map(host => asText(host.group)).filter(Boolean)).sort((a, b) => a.localeCompare(b)), [hostList])
   const tags = useMemo(() => uniqueStrings(hostList.reduce((all, host) => all.concat(asArray(host.tags).map(item => asText(item))), []).filter(Boolean)).sort((a, b) => a.localeCompare(b)), [hostList])
-  const [local, setLocal] = useState({ mode: 'all', selected: [], group: '', tag: '' })
+  const [local, setLocal] = useState({ mode: 'hosts', selected: [], group: '', tag: '' })
   const mode = control ? control.mode : local.mode
   const selected = control ? control.selected : local.selected
   const group = control ? control.group : local.group
@@ -65,8 +65,9 @@ function buildTargets(selection) {
     const chosen = uniqueStrings(selected.filter(ref => valid.has(ref)))
     return chosen.length > 0 ? { targets: { hosts: chosen } } : { errorKey: 'targetRequired' }
   }
-  if (mode === 'group') return group ? { targets: { group: group } } : { errorKey: 'targetRequired' }
-  return tag ? { targets: { tag: tag } } : { errorKey: 'targetRequired' }
+  if (mode === 'group' && group && hostList.some(host => host.group === group)) return { targets: { group } }
+  if (mode === 'tag' && tag && hostList.some(host => asArray(host.tags).includes(tag))) return { targets: { tag } }
+  return { errorKey: 'targetRequired' }
 }
 
 function TargetFields({ t, selection, onGoServers, error, disabled = false, idPrefix = 'tamio-target' }) {
@@ -74,10 +75,10 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
   const { hostList, groups, tags, mode, setMode, selected, setSelected, group, setGroup, tag, setTag } = selection
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const modeOptions = [
-    { value: 'all', label: t('targetAll') },
     { value: 'hosts', label: t('targetHosts') },
     { value: 'group', label: t('targetGroup') },
     { value: 'tag', label: t('targetTag') },
+    { value: 'all', label: t('targetAll') },
   ]
   const query = search.trim().toLowerCase()
   const visibleHosts = hostList.filter(host => {
@@ -165,7 +166,7 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
       ? h('div', { className: 'dsh-tamio-checkListEmpty' },
         h('p', { className: 'dsh-tamio-note' }, t('targetNoHosts')),
         onGoServers ? h(Button, { variant: 'outline', size: 'sm', onClick: onGoServers, className: 'dsh-tamio-gapTop' }, t('goToServers')) : null)
-      : h('p', { className: 'dsh-tamio-note' }, t('targetAllHint', { count: hostList.length }))
+      : h(Alert, { tone: 'warn' }, t('targetAllHint', { count: hostList.length }))
   }
 
   return h('div', { className: 'dsh-tamio-targetPanel' },
@@ -180,7 +181,7 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
         options: modeOptions,
       })),
     body,
-    error ? h('p', { className: 'dsh-tamio-fieldError', role: 'alert' }, error) : null)
+    error && buildTargets(selection).errorKey ? h('p', { className: 'dsh-tamio-fieldError', role: 'alert' }, error) : null)
 }
 
 function WaitingPanel({ t }) {
@@ -216,6 +217,15 @@ function RunResultCard({ t, result }) {
     output
       ? h('pre', { className: 'dsh-tamio-output', tabIndex: 0, 'aria-label': t('resultOutputLabel', { host: host }) }, output)
       : h('p', { className: 'dsh-tamio-note' }, t('resultNoOutput')))
+}
+
+function summarizeRun(results, t) {
+  const count = results.length
+  if (!count) return { tone: 'info', message: t('resultsEmpty') }
+  const ok = results.filter(result => result.exitCode === 0 && !result.error).length
+  return ok === count
+    ? { tone: 'success', message: t('resultsSummary', { count }) }
+    : { tone: 'error', message: t('resultsIssues', { ok, other: count - ok }) }
 }
 
 function ResultsList({ t, results }) {

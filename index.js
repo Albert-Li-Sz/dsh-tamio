@@ -1,7 +1,8 @@
 /** DSH Host entry for the Tamio management bundle. */
 import { createTamioApi, McpIntegration, normalizeConfig } from './lib/api.js'
 import { createPluginHandler } from './lib/http.js'
-import { resolveTamioPaths, TamioClient } from './lib/tamio-client.js'
+import { createSettings } from './lib/settings.js'
+import { TamioClient } from './lib/tamio-client.js'
 
 export const name = 'dsh-tamio'
 export const inject = ['webServer']
@@ -12,21 +13,15 @@ export const inject = ['webServer']
  */
 export function apply(ctx, rawConfig = {}) {
   const config = normalizeConfig(rawConfig)
-  const paths = resolveTamioPaths(config)
-  const client = new TamioClient({
-    appPath: paths.appPath,
-    socketPath: paths.socketPath,
-    clientName: 'dsh-tamio',
-    clientVersion: '0.1.1',
-  })
-  const mcp = new McpIntegration({ config, paths })
+  const client = new TamioClient(config)
+  const mcp = new McpIntegration({ config, paths: { mcpCommand: client.mcpCommand } })
 
   // mcpManager can activate after this row; bind and unbind with its lifetime.
   ctx.inject(['mcpManager'], (sub) => {
     sub.effect(() => mcp.attachManager(sub.mcpManager), 'dsh-tamio: MCP namespace')
   })
 
-  const api = createTamioApi({ config, client, mcp })
+  const api = createTamioApi({ config, client, mcp, settings: createSettings(ctx, config) })
   ctx.effect(() => () => {
     client.disconnect()
   }, 'dsh-tamio: socket client')

@@ -2,7 +2,7 @@
 // modal orchestration, toasts and the busy-key bookkeeping for mutations.
 
 function initialCommandForm() {
-  return { targetMode: 'all', selectedHosts: [], group: '', tag: '', sudo: false, timeout: '300', concurrency: '8', task: '' }
+  return { targetMode: 'hosts', selectedHosts: [], group: '', tag: '', sudo: false, timeout: '300', concurrency: '8', task: '' }
 }
 
 function TamioPage({ t }) {
@@ -35,6 +35,7 @@ function TamioPage({ t }) {
   const mountedRef = useRef(true)
   const toastSeq = useRef(0)
   const toastTimers = useRef(new Map())
+  const overviewReqRef = useRef(0)
   const activityReqRef = useRef(0)
   const tabRef = useRef(tab)
   const offlineRef = useRef(offline)
@@ -53,6 +54,7 @@ function TamioPage({ t }) {
       mountedRef.current = false
       for (const timer of toastTimers.current.values()) clearTimeout(timer)
       toastTimers.current.clear()
+      overviewReqRef.current += 1
       activityReqRef.current += 1
     }
   }, [])
@@ -68,7 +70,7 @@ function TamioPage({ t }) {
   }
 
   const pushToast = (tone, message) => {
-    if (!message) return
+    if (!message || !mountedRef.current) return
     const id = ++toastSeq.current
     setToasts(list => list.concat([{ id: id, tone: tone, message: message }]).slice(-4))
     const timer = setTimeout(() => {
@@ -87,13 +89,15 @@ function TamioPage({ t }) {
 
   // ---- Connection and unavailable handling --------------------------------
   const handleUnavailable = err => {
+    const request = ++overviewReqRef.current
+    activityReqRef.current += 1
     setOffline(true)
     setOfflineReason(asText(err && err.message))
     setModal(null)
     setConfirm(null)
     // Best effort: refresh the status details shown in the offline panel.
     callApi('status').then(fresh => {
-      if (mountedRef.current && isObject(fresh)) setStatus(fresh)
+      if (mountedRef.current && request === overviewReqRef.current && isObject(fresh)) setStatus(fresh)
     }).catch(() => {})
   }
   handleUnavailableRef.current = handleUnavailable
@@ -116,10 +120,19 @@ function TamioPage({ t }) {
     setOfflineReason('')
   }
 
-  const reloadOverview = async () => {
-    const data = await callApi('overview')
-    applyOverview(data)
-    return data
+  // Refreshes can overlap a mutation or reconnect. Only the latest snapshot
+  // may replace the visible list or switch the panel to offline.
+  const reloadOverview = async (request = ++overviewReqRef.current) => {
+    try {
+      const data = await callApi('overview')
+      if (request !== overviewReqRef.current) return false
+      applyOverview(data)
+      setLoadError('')
+      return true
+    } catch (err) {
+      if (request !== overviewReqRef.current) return false
+      throw err
+    }
   }
 
   // ---- Activity loading (lazy) --------------------------------------------
@@ -152,8 +165,10 @@ function TamioPage({ t }) {
       setInitialLoading(true)
     }
     setLoadError('')
+    const request = ++overviewReqRef.current
     try {
       const fresh = await callApi('status')
+      if (request !== overviewReqRef.current) return
       if (isObject(fresh)) setStatus(fresh)
       const ready = !!(fresh && isObject(fresh.socket) && fresh.socket.connected) || !!(fresh && isObject(fresh.app) && fresh.app.socketExists)
       if (!ready) {
@@ -162,8 +177,7 @@ function TamioPage({ t }) {
         setOfflineReason('')
         return
       }
-      const data = await callApi('overview')
-      applyOverview(data)
+      if (!await reloadOverview(request)) return
       if (mode === 'refresh') {
         const filter = filterRef.current
         if (tabRef.current === 'activity' || activityRef.current.status !== 'idle') {
@@ -171,6 +185,7 @@ function TamioPage({ t }) {
         }
       }
     } catch (err) {
+      if (request !== overviewReqRef.current) return
       if (err && err.code === 'TAMIO_UNAVAILABLE') {
         handleUnavailableRef.current(err)
       } else {
@@ -234,7 +249,9 @@ function TamioPage({ t }) {
     if (busyRef.current.has('connect')) return
     markBusy('connect', true)
     setLoadError('')
+    const request = ++overviewReqRef.current
     callApi('connect').then(fresh => {
+      if (request !== overviewReqRef.current) return
       if (isObject(fresh)) setStatus(fresh)
       const ready = !!(fresh && isObject(fresh.socket) && fresh.socket.connected)
       if (!ready) {
@@ -243,10 +260,9 @@ function TamioPage({ t }) {
         pushToast('error', t('connectNotReady'))
         return undefined
       }
-      return callApi('overview')
-    }).then(data => {
-      if (!data) return
-      applyOverview(data)
+      return reloadOverview(request)
+    }).then(applied => {
+      if (!applied) return
       pushToast('success', t('connectedToast'))
       const filter = filterRef.current
       // While the Activity tab is open the offline->online effect reloads it;
@@ -255,6 +271,7 @@ function TamioPage({ t }) {
         loadActivityRef.current(filter.host, filter.limit)
       }
     }).catch(err => {
+      if (request !== overviewReqRef.current) return
       if (err && err.code === 'TAMIO_UNAVAILABLE') handleUnavailableRef.current(err)
       else pushToast('error', errorMessage(err, t))
     }).finally(() => { markBusy('connect', false) })
@@ -262,6 +279,7 @@ function TamioPage({ t }) {
 
   // ---- Refresh helpers after mutations ------------------------------------
   const reloadWithToast = () => {
+    if (!mountedRef.current) return
     reloadOverview().catch(err => {
       const message = reportError(err)
       if (!(err && err.code === 'TAMIO_UNAVAILABLE')) pushToast('error', message)
@@ -269,10 +287,7 @@ function TamioPage({ t }) {
   }
 
   const afterRunReload = () => {
-    reloadOverview().catch(err => {
-      const message = reportError(err)
-      if (!(err && err.code === 'TAMIO_UNAVAILABLE')) pushToast('error', message)
-    })
+    reloadWithToast()
     const current = activityRef.current
     const filter = filterRef.current
     if (current && current.status !== 'idle' && !offlineRef.current) {
@@ -287,10 +302,32 @@ function TamioPage({ t }) {
     })
   }
 
+  // A restart returns before DSH finishes negotiating. Follow only transient
+  // states, without reloading hosts or reopening the Tamio socket.
+  const mcpState = status?.mcp?.status?.state
+  useEffect(() => {
+    if (mcpState !== 'connecting' && mcpState !== 'reconnecting') return
+    let cancelled = false
+    let timer
+    const poll = async () => {
+      try {
+        const fresh = await callApi('status')
+        if (cancelled || !isObject(fresh?.mcp)) return
+        setStatus(prev => ({ ...prev, mcp: fresh.mcp }))
+        if (fresh.mcp.status?.state === mcpState) timer = setTimeout(poll, 2500)
+      } catch {
+        // Manual refresh remains available after a Host/network error.
+      }
+    }
+    timer = setTimeout(poll, 1000)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [mcpState])
+
   // ---- MCP actions ---------------------------------------------------------
   const restartMcp = () => {
     if (busyRef.current.has('mcp.restart')) return
     markBusy('mcp.restart', true)
+    setMcpTest(null)
     setMcpActionError('')
     callApi('mcp.restart').then(fresh => {
       if (isObject(fresh)) setStatus(fresh)
@@ -487,7 +524,8 @@ function TamioPage({ t }) {
     callApi('command.run', payload).then(data => {
       const results = asArray(data).filter(isObject)
       setRunState({ status: 'done', results: results, error: '', command: payload.command, at: Date.now() })
-      pushToast('success', t('commandDoneToast', { count: results.length }))
+      const summary = summarizeRun(results, t)
+      pushToast(summary.tone, summary.message)
       afterRunReload()
     }).catch(err => {
       const message = reportError(err)

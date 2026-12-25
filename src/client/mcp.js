@@ -77,6 +77,7 @@ function McpTestResult({ t, testState }) {
   }
   const data = isObject(testState.data) ? testState.data : {}
   const ok = data.ok === true
+  const cleanupError = asText(data.cleanupError)
   const toolNames = asArray(data.toolNames).map(item => asText(item)).filter(Boolean)
   const serverInfo = isObject(data.serverInfo) ? data.serverInfo : null
   const serverName = asText(serverInfo && serverInfo.name)
@@ -99,12 +100,20 @@ function McpTestResult({ t, testState }) {
     h('span', null, ok ? t('mcpTestPassed') : t('mcpTestFailed'))),
   summary ? h('div', { className: 'dsh-tamio-mcpSub', style: { marginTop: '4px' } }, summary) : null,
   message ? h('p', { className: 'dsh-tamio-alertText', style: { marginTop: '4px' } }, message) : null,
+  cleanupError || data.closeConfirmed === false
+    ? h(Alert, { tone: 'warn' }, cleanupError || t('mcpCleanupWarning')) : null,
   ok && toolNames.length === 0 ? h('p', { className: 'dsh-tamio-note', style: { marginTop: '4px' } }, t('mcpTestNoTools')) : null,
   truncated ? h('p', { className: 'dsh-tamio-note dsh-tamio-note--warn', style: { marginTop: '4px' } }, t('mcpTestTruncated')) : null,
   toolNames.length > 0
     ? h('div', { className: 'dsh-tamio-toolNames' },
       toolNames.map((name, index) => h('span', { key: name + '#' + index, className: 'dsh-tamio-toolName' }, name)))
     : null)
+}
+
+function mcpMessage(mcp, t) {
+  if (mcp.managerAvailable === false) return t('mcpManagerUnavailable')
+  if (mcp.registrationEnabled === false && !mcp.exists) return t('mcpDisabledHint')
+  return asText(mcp.message)
 }
 
 function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionError }) {
@@ -121,20 +130,33 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
   const toolCount = finiteNumber(mcpStatus.toolCount) !== null ? mcpStatus.toolCount : null
   // toolLoading is only meaningful for a row this plugin registered; an
   // existing DSH-configured row does not report one.
-  const toolLoading = asText(mcp.toolLoading) || (registeredByPlugin ? t('mcpToolLoadingDefault') : t('mcpToolLoadingNotReported'))
+  const toolLoading = !exists ? '—'
+    : mcp.toolLoading === 'on-demand' ? t('settingsOnDemand')
+      : mcp.toolLoading === 'eager' ? t('settingsEager')
+        : registeredByPlugin ? t('mcpToolLoadingDefault') : t('mcpToolLoadingNotReported')
   const state = asText(mcpStatus.state)
-  const message = asText(mcp.message)
+  const message = mcpMessage(mcp, t)
   const lastError = asText(mcpStatus.lastError)
   const reason = asText(mcpStatus.reason)
   const restartBusy = busyKeys.has('mcp.restart')
   const testBusy = busyKeys.has('mcp.test')
-  const blocked = !managerAvailable
+  const blocked = !managerAvailable || !exists
+  const [expanded, setExpanded] = useState(false)
+  const detailsId = React.useId()
+  const label = state ? mcpStateLabel(state, t) : exists ? t('unknown') : t('mcpOwner_none')
 
   return h('section', { className: 'dsh-tamio-card dsh-tamio-card--pad', 'aria-label': t('mcpTitle') },
     h('div', { className: 'dsh-tamio-cardHead' },
-      h('div', { style: { minWidth: 0 } },
-        h('h2', { className: 'dsh-tamio-cardTitle' }, t('mcpTitle')),
-        h('p', { className: 'dsh-tamio-cardDesc' }, t('mcpDesc'))),
+      h('div', { className: 'dsh-tamio-cardActions' },
+        h('h2', { className: 'dsh-tamio-cardTitle' },
+          h('button', {
+            type: 'button', className: 'dsh-tamio-disclosureBtn dsh-tamio-mcpToggle',
+            'aria-controls': detailsId, 'aria-expanded': expanded,
+            onClick: () => setExpanded(prev => !prev),
+          }, h(IconChevronRight, { size: 14 }), t('mcpTitle'))),
+        h(Badge, { tone: mcpStateTone(state), dot: true }, label),
+        h('span', { className: 'dsh-tamio-note' },
+          serverName + (exists ? ' · ' + (toolCount === null ? t('mcpToolsLabel') + ' ' + t('unknown') : t('mcpToolCount', { count: toolCount })) : ''))),
       h('div', { className: 'dsh-tamio-cardActions' },
         h(Button, {
           variant: 'outline', size: 'sm', icon: h(IconActivity, { size: 13 }),
@@ -144,20 +166,15 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
           variant: 'outline', size: 'sm', icon: h(IconRefresh, { size: 13 }),
           busy: restartBusy, disabled: testBusy || blocked, onClick: onRestart,
         }, restartBusy ? t('mcpRestarting') : t('mcpRestart')))),
-    h('div', { className: 'dsh-tamio-cardBody dsh-tamio-mcpGrid' },
-      h(McpItem, { label: t('mcpStateLabel') },
-        h(Badge, { tone: mcpStateTone(state), dot: true }, state ? mcpStateLabel(state, t) : t('unknown'))),
-      h(McpItem, { label: t('mcpServerLabel') }, serverName),
-      h(McpItem, { label: t('mcpToolsLabel') },
-        toolCount !== null ? t('mcpToolCount', { count: toolCount }) : t('unknown'),
-        exposed ? h('span', { className: 'dsh-tamio-mcpSub' }, t('mcpNamespaceHint', { name: serverName })) : null),
-      h(McpItem, { label: t('mcpOwnerLabel') }, mcpOwnerLabel(mcp.owner, t)),
-      h(McpItem, { label: t('mcpRegistrationLabel') },
-        registeredByPlugin ? t('mcpRegisteredByPlugin') : exists ? t('mcpRegisteredNotByPlugin') : t('mcpNotRegistered', { name: serverName }),
-        h('span', { className: 'dsh-tamio-mcpSub' }, exposed ? t('mcpExposed') : t('mcpNotExposed'))),
-      h(McpItem, { label: t('mcpToolLoadingLabel') }, toolLoading)),
+    h('div', { id: detailsId, hidden: !expanded, className: 'dsh-tamio-cardBody' },
+      h('p', { className: 'dsh-tamio-cardDesc' }, t('mcpDesc')),
+      h('div', { className: 'dsh-tamio-cardBody dsh-tamio-mcpGrid' },
+        h(McpItem, { label: t('mcpOwnerLabel') }, mcpOwnerLabel(mcp.owner, t)),
+        h(McpItem, { label: t('mcpRegistrationLabel') },
+          exposed ? t('mcpNamespaceHint', { name: serverName }) : t('mcpNotExposed')),
+        h(McpItem, { label: t('mcpToolLoadingLabel') }, toolLoading))),
     h('div', { className: 'dsh-tamio-mcpMessages' },
-      message ? h(Alert, { tone: 'info' },
+      message && (expanded || mcp.registrationEnabled !== false) ? h(Alert, { tone: 'info' },
         h('strong', { className: 'dsh-tamio-alertTitle' }, t('mcpMessageLabel')),
         h('p', { className: 'dsh-tamio-alertText' }, message)) : null,
       lastError ? h(Alert, { tone: 'error' },
@@ -166,7 +183,6 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
       reason ? h(Alert, { tone: 'warn' },
         h('strong', { className: 'dsh-tamio-alertTitle' }, t('mcpReasonLabel')),
         h('p', { className: 'dsh-tamio-alertText' }, reason)) : null,
-      !managerAvailable ? h(Alert, { tone: 'warn' }, h('p', { className: 'dsh-tamio-alertText' }, t('mcpManagerUnavailable'))) : null,
       actionError ? h(Alert, { tone: 'error' }, h('p', { className: 'dsh-tamio-alertText' }, actionError)) : null),
     h(McpTestResult, { t: t, testState: testState }))
 }
@@ -199,7 +215,7 @@ function OfflinePanel({ t, status, offlineReason, busyKeys, refreshing, onConnec
     [t('mcpStateLabel'), asText(mcpStatus.state) ? mcpStateLabel(mcpStatus.state, t) : ''],
     [t('mcpOwnerLabel'), asText(mcp.owner) ? mcpOwnerLabel(mcp.owner, t) : ''],
     [t('mcpServerLabel'), asText(mcp.serverName)],
-    [t('mcpMessageLabel'), asText(mcp.message)],
+    [t('mcpMessageLabel'), mcpMessage(mcp, t)],
     [t('mcpLastErrorLabel'), asText(mcpStatus.lastError)],
     [t('mcpReasonLabel'), asText(mcpStatus.reason)],
   ].filter(row => row[1])
@@ -227,7 +243,7 @@ function OfflinePanel({ t, status, offlineReason, busyKeys, refreshing, onConnec
       }, connecting ? t('connecting') : t('connect')),
       h(Button, { variant: 'outline', busy: refreshing, disabled: connecting, onClick: onRetry },
         refreshing ? t('retrying') : t('retry'))),
-    h('p', { className: 'dsh-tamio-offlineNote' }, t('offlineConnectNote')),
+    h('p', { className: 'dsh-tamio-offlineNote' }, info.launchOnConnect === false ? t('offlineManualNote') : t('offlineConnectNote')),
     h('div', { className: 'dsh-tamio-detailsSection' },
       h('h3', { className: 'dsh-tamio-sectionTitle' }, t('offlineDetailsTitle')),
       !hasStatus ? h('p', { className: 'dsh-tamio-note' }, t('offlineStatusUnavailable')) : null,

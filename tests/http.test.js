@@ -6,7 +6,7 @@ import { createPluginHandler } from '../lib/http.js'
 import { TamioError } from '../lib/tamio-client.js'
 
 async function listen(handler) {
-  const server = http.createServer(handler)
+  const server = http.createServer((req, res) => handler(req, res, { principal: { kind: 'owner' } }))
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
   return {
@@ -82,6 +82,13 @@ test('rejects wrong methods, media types, malformed bodies and oversize bodies',
     assert.equal(form.status, 415)
     assert.equal((await form.json()).error.code, 'UNSUPPORTED_MEDIA_TYPE')
 
+    const invalidUtf8 = await fetch(remote.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: Buffer.from('{"op":"\xff"}', 'latin1'),
+    })
+    assert.match((await invalidUtf8.json()).error.message, /UTF-8/)
+
     const malformed = await post(remote.url, '{not json')
     assert.equal(malformed.status, 200)
     assert.equal(malformed.body.error.code, 'BAD_REQUEST')
@@ -99,7 +106,7 @@ test('rejects wrong methods, media types, malformed bodies and oversize bodies',
   }
 })
 
-test('admits only an owner peer when a peer is supplied', async () => {
+test('requires an explicit owner peer', async () => {
   const api = { async call() { return { ok: true } } }
   let peer
   const server = http.createServer((req, res) => {
@@ -109,10 +116,12 @@ test('admits only an owner peer when a peer is supplied', async () => {
   const address = server.address()
   const url = `http://127.0.0.1:${address.port}/tamio/api`
   try {
-    peer = { principal: { kind: 'visitor' } }
-    const denied = await post(url, { op: 'status' })
-    assert.equal(denied.status, 403)
-    assert.equal(denied.body.error.code, 'FORBIDDEN')
+    for (peer of [undefined, null, {}, { principal: { kind: 'visitor' } },
+      { principal: { kind: 'owner' }, signal: AbortSignal.abort() }]) {
+      const denied = await post(url, { op: 'status' })
+      assert.equal(denied.status, 403)
+      assert.equal(denied.body.error.code, 'FORBIDDEN')
+    }
 
     peer = { principal: { kind: 'owner' } }
     const allowed = await post(url, { op: 'status' })
@@ -151,6 +160,19 @@ test('the full API handler works through a real HTTP socket', async () => {
     const bad = await post(remote.url, { op: 'host.add', args: {} })
     assert.equal(bad.body.ok, false)
     assert.equal(bad.body.error.code, 'BAD_REQUEST')
+  } finally {
+    await remote.close()
+  }
+})
+
+test('nested credentials are stripped even when an upstream response adds new metadata', async () => {
+  const remote = await listen(makeHandler({ async call() {
+    return { status: { endpoint: { password: 'secret', privateKey: 'secret', passphrase: 'secret',
+      publicKey: 'public', auth: 'password' } } }
+  } }))
+  try {
+    const { body } = await post(remote.url, { op: 'host.details' })
+    assert.deepEqual(body.data.status.endpoint, { publicKey: 'public', auth: 'password' })
   } finally {
     await remote.close()
   }

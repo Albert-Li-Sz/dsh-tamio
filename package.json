@@ -1,6 +1,6 @@
 {
   "name": "dsh-tamio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Manage Tamio SSH hosts, keys, snippets, port forwards, activity and MCP access from DeepSeek Harness.",
   "license": "MIT",
   "homepage": "https://github.com/Albert-Li-Sz/dsh-tamio#readme",
@@ -35,15 +35,18 @@
     "icon.svg",
     "docs",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-alpha.1"
   },
   "scripts": {
+    "build": "node src/client/build.mjs",
     "test": "node --test tests/*.test.js",
-    "check": "node --check index.js && node --check lib/tamio-client.js && node --check lib/api.js && node --check lib/http.js && node --check client.js"
+    "check": "node --check index.js && node --check lib/tamio-client.js && node --check lib/api.js && node --check lib/http.js && node --check lib/settings.js && node src/client/build.mjs --check",
+    "test:dsh": "node tests/integration/dsh.mjs"
   },
   "dsh": {
     "bundle": {

@@ -9,7 +9,7 @@
 **简体中文** | [English](./README.en.md)
 
 [![dsh-plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4f7cff)](https://github.com/topics/dsh-plugin)
-[![version](https://img.shields.io/badge/version-0.1.1-0EA5E9)](https://github.com/Albert-Li-Sz/dsh-tamio/releases/tag/v0.1.1)
+[![version](https://img.shields.io/badge/version-0.2.0-0EA5E9)](./package.json)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
@@ -17,7 +17,7 @@
 > 一个面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 [Tamio](https://github.com/missuo/tamio) 管理插件：在 DSH 侧边栏打开 Tamio 面板，管理主机、执行命令、保存代码片段与 SSH 密钥、管理端口转发、查看活动记录，以及查看、重启和测试 Tamio 的 MCP 连接。
 
 > [!NOTE]
-> 插件通过 Tamio 自己的 MCP 工具和本地 Unix 套接字工作，不修改 DSH 或 Tamio 的安装文件。密码、私钥和口令只写不回显；所有修改与命令仍由 Tamio 原生批准。
+> 插件通过 Tamio 自己的 MCP 工具和本地 Unix 套接字工作，不修改 DSH 或 Tamio 的安装文件。密码、私钥和口令只写不回显；主机等资源变更和命令执行由 Tamio 原生批准。
 
 ## 功能
 
@@ -51,7 +51,17 @@ dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
 
 安装后确认插件包和 `tamio` 行已启用。如果侧边栏没有立刻出现 **Tamio**，刷新页面或重启 DSH。
 
-也可以从 [Releases](https://github.com/Albert-Li-Sz/dsh-tamio/releases/latest) 下载 `dsh-tamio-0.1.1.tgz`，解压后在 **Add plugin** 中填写解压后包含 `package.json` 的目录。
+上面的命令会安装默认分支。要试用尚未合并的版本，可以在仓库地址后追加 `#` 和分支名或完整的提交哈希。
+
+### 从本地安装包安装
+
+在安装包所在的目录运行以下命令，无需解压。
+
+```bash
+dsh plugin --profile desktop add "file:$PWD/dsh-tamio-0.2.0.tgz"
+```
+
+也可以解压安装包，在 **Add plugin** 中填写包含 `package.json` 的 `package/` 目录的绝对路径。DSH 会链接本地目录，请保留它。
 
 ### 从源码
 
@@ -59,23 +69,24 @@ dsh plugin --profile desktop add github:Albert-Li-Sz/dsh-tamio
 git clone https://github.com/Albert-Li-Sz/dsh-tamio.git
 cd dsh-tamio
 npm test                # 单元与契约测试
-npm run check           # JavaScript 语法检查
+npm run check           # 检查语法、双语文案和构建产物一致性
 ```
 
-浏览器端产物 `client.js` 已随仓库提交。修改 `src/client/` 下的源码后，运行 `node src/client/build.mjs` 重新生成它。随后在 **Add plugin** 中填写当前目录的绝对路径（或使用 `plugin_manager` 的 `install_bundle`）。
+浏览器端产物 `client.js` 已随仓库提交。修改 `src/client/` 下的源码后，运行 `npm run build` 重新生成它。随后在 **Add plugin** 中填写当前目录的绝对路径（或使用 `plugin_manager` 的 `install_bundle`）。
 
 ### 环境要求
 
 - macOS；已安装 [Tamio](https://github.com/missuo/tamio)，并开启 **Settings › MCP › MCP server**
-- DeepSeek Harness `^0.3.0-rc.4`，Node.js `>=22`
+- DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-alpha.1`。已在 Web profile 实测 `0.3.0-rc.4`、`0.3.0-rc.5` 和 [`0.4.0-alpha.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.1)
+- 插件自身要求 Node.js `>=22`。桌面版使用内置运行时。独立运行上述 DSH CLI 时按宿主要求使用 `^24.22.3 || >=26.13.1`
 - 默认 Tamio 路径为 `/Applications/Tamio.app`；安装在别处时修改 `appPath` / `socketPath`
 
 ## 快速开始
 
 1. 在 DSH 侧边栏打开 **Tamio**。
 2. 若 Tamio 尚未运行，点击 **Connect to Tamio**；它会尝试打开 Tamio，并最多等待 20 秒让本地 MCP 套接字就绪。
-3. 在 **Servers**、**Run command** 等页签中操作。修改资源或执行命令的请求会等待你在 Tamio 中批准。
-4. 在顶部 **MCP access** 卡片确认 DSH 中 `tamio` MCP 服务的状态；需要时使用 **Restart MCP**、**Test MCP**，或用 **Refresh** 刷新。
+3. 在 **运行命令** 或片段运行窗口中选择主机、分组或标签。默认不选择任何主机，执行全量任务时需明确选择 **所有服务器**。命令会等待 Tamio 原生批准，结果区会汇总成功和失败情况。
+4. 展开顶部 **MCP 接入** 卡片确认 DSH 中 `tamio` MCP 服务的状态；需要时使用 **Restart MCP**、**Test MCP**，或用 **Refresh** 刷新。
 
 ## MCP 接入
 
@@ -87,11 +98,13 @@ npm run check           # JavaScript 语法检查
 | 无同名服务、`exposeMcpTools: true`，且能找到 `tamio-mcp` | 注册一个归插件所有的 stdio 服务，运行 `<appPath>/Contents/Resources/tamio-mcp`；插件卸载或停用时自动撤销 |
 | `exposeMcpTools: false`，或找不到 `tamio-mcp` | 不注册新服务；已有 MCP 服务行保持原样 |
 
-`toolLoading` 可为 `eager`（默认）或 `on-demand`，只影响插件自己注册的服务。**MCP access** 卡片反映 DSH 的 MCP 管理器状态；状态不可用时工具数会显示 `Unknown`，不会把套接字自带的工具数当成 DSH MCP 服务的工具数。
+`toolLoading` 可为 `eager`（默认）或 `on-demand`，只影响插件自己注册的服务。**MCP access** 卡片反映 DSH 的 MCP 管理器状态；工具数只取自 DSH。连接或重连期间面板会自动更新状态。DSH Web 通过带路径前缀的反向代理访问时，面板请求会沿用该前缀。
 
 ## 配置
 
-配置位于插件行的 `config` 中，默认值来自仓库的 `cordis.patch.yml`：
+打开 **插件 → 已安装 → Tamio → 设置** 可以调整自动注册 MCP、工具加载方式和连接时自动启动。保存时由 DSH 的配置编辑器更新当前插件行并重新加载。若该行已有 home 层覆盖，DSH 会更新共享覆盖项，可能影响其他 profile。面板有操作正在进行时，请等操作完成后再保存。
+
+应用路径、套接字路径及 MCP 名称仍在插件行的 `config` 中设置。默认值来自仓库的 `cordis.patch.yml`。
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -148,9 +161,12 @@ docs/API.md            Host ↔ 浏览器接口契约
 
 ```bash
 npm test                # node --test tests/*.test.js
-npm run check           # 语法检查
-node src/client/build.mjs
+npm run build           # 重新生成 client.js
+npm run check           # 检查语法、双语文案和构建产物一致性
+npm run test:dsh        # 可选，使用 PATH 中的 dsh 或 DSH_BIN 指定的绝对路径
 ```
+
+集成测试会在临时 HOME 和 DSH_HOME 中启动独立的 DSH Web 实例，使用模拟的 Tamio 套接字与 stdio 服务，验证认证、总览、MCP 注册、探测、重启、重连及设置保存。测试不会连接真实 SSH 主机。
 
 本地开发时可以通过 **Add plugin** 安装当前目录（会链接到源码目录），或运行 `plugin_manager` 的 `install_bundle`。修改浏览器端源码后重建 `client.js`。本项目没有第三方运行时依赖。
 

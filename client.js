@@ -1,7 +1,7 @@
 /* dsh-tamio browser half.
- * Talks only to the DSH Host endpoint POST /tamio/api ({op, args}) documented in docs/API.md;
- * every change and command is approved inside Tamio, never here. Generated from src/client/*.js
- * by src/client/build.mjs — edit the sources, then rebuild; do not edit this bundle by hand.
+ * Talks only to the DSH Host endpoint POST /tamio/api ({op, args}) documented in docs/API.md.
+ * Tamio handles approvals for resource changes and commands. DSH saves plugin settings.
+ * Generated from src/client/*.js by src/client/build.mjs. Edit the sources and rebuild.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-tamio',
@@ -19,7 +19,7 @@ const en = {
   // Shell
   appTitle: 'Tamio',
   panel: 'Tamio',
-  subtitle: 'Servers, SSH keys, snippets, port forwards and MCP access — every change and command is approved in Tamio.',
+  subtitle: 'Manage SSH servers, keys, snippets and port forwards.',
   refresh: 'Refresh',
   refreshing: 'Refreshing…',
   retry: 'Retry',
@@ -53,6 +53,9 @@ const en = {
   errTimeout: 'The request timed out waiting for Tamio.',
   errTamio: 'Tamio reported an error.',
   errNetwork: 'Could not reach the DSH Host. Check that DSH is still running.',
+  errOwner: 'Only the DSH owner can open this panel.',
+  errSignIn: 'Your DSH session expired. Sign in again and reload the panel.',
+  errTooLarge: 'The request exceeds 256 KiB. Shorten the input and try again.',
   errHttp: 'The Host returned an unexpected response.',
   notificationsLabel: 'Notifications',
   modalCloseLabel: 'Close dialog',
@@ -65,7 +68,7 @@ const en = {
   tabKeys: 'SSH keys',
   tabForwards: 'Port forwards',
   tabActivity: 'Activity',
-  approvalHint: 'Changes and commands are sent to Tamio and wait for your approval there before anything runs. Tamio stays the authority for credentials and keys.',
+  approvalHint: 'Approve resource changes and commands in Tamio. External activity notes are saved directly.',
   statusConnected: 'Connected',
   statusOffline: 'Offline',
   statusConnecting: 'Connecting…',
@@ -76,7 +79,21 @@ const en = {
   loadErrorTitle: 'Could not load Tamio',
 
   // MCP access card
+  settingsTitle: 'Tamio connection settings',
+  settingsExpose: 'Register the {name} MCP server if it is missing',
+  settingsLoadingHint: 'Applies only to servers registered by this plugin. Existing DSH servers keep their settings.',
+  settingsEager: 'Load immediately',
+  settingsOnDemand: 'Load on demand',
+  settingsLaunch: 'Allow Connect to launch Tamio when needed',
+  settingsHint: 'Saving reloads Tamio integration. If a shared home override exists, DSH updates it for all profiles.',
+  settingsReadOnly: 'This profile does not support editing this row. Use cordis.patch.yml.',
+  settingsSaved: 'Settings saved.',
+  settingsBusy: 'Tamio has an operation in progress. Try again when it finishes.',
+  settingsChanged: 'The settings changed. Refresh this form before editing.',
+  settingsError: 'DSH could not save these settings. Check the profile overrides.',
   mcpTitle: 'MCP access',
+  mcpDisabledHint: 'Automatic registration is off (exposeMcpTools). The panel still uses the local Tamio socket.',
+  offlineManualNote: 'Auto-launch is off. Open Tamio and enable its MCP server, then connect.',
   mcpDesc: 'How DSH reaches Tamio’s MCP tools. Restarting reconnects the existing server; testing only probes it.',
   mcpRestart: 'Restart MCP',
   mcpRestarting: 'Restarting MCP…',
@@ -90,23 +107,20 @@ const en = {
   mcpNamespaceHint: 'Exposed through the {name} tool namespace.',
   mcpOwnerLabel: 'Owner',
   mcpOwner_plugin: 'Registered by this plugin',
-  mcpOwner_configured: 'Existing DSH configuration',
+  mcpOwner_configured: 'Existing DSH server',
   mcpOwner_other: 'Registered by another owner',
   mcpOwner_none: 'Not configured',
   mcpOwner_unknown: 'Unknown',
   mcpRegistrationLabel: 'Registration',
-  mcpRegisteredByPlugin: 'Registered by this plugin',
-  mcpRegisteredNotByPlugin: 'Registered outside this plugin',
-  mcpNotRegistered: 'No {name} entry is registered',
-  mcpExposed: 'Exposed to agents',
   mcpNotExposed: 'Not exposed to agents',
   mcpManagerUnavailable: 'The MCP manager is not available in this DSH profile.',
   mcpToolLoadingLabel: 'Tool loading',
   mcpToolLoadingDefault: 'Default',
-  mcpToolLoadingNotReported: 'Not reported (managed by DSH config)',
+  mcpToolLoadingNotReported: 'Not reported',
   mcpMessageLabel: 'Message',
   mcpLastErrorLabel: 'Last error',
   mcpReasonLabel: 'Reason',
+  mcpCleanupWarning: 'DSH could not confirm that the test connection closed.',
   mcpTestPassed: 'MCP test passed.',
   mcpTestFailed: 'MCP test failed.',
   mcpTestDuration: '{ms} ms',
@@ -126,7 +140,7 @@ const en = {
 
   // Offline state
   offlineTitle: 'Tamio is not connected',
-  offlineDesc: 'The Tamio app or its local MCP socket is not reachable. Connect to let DSH talk to Tamio; Connect may open Tamio in the background and wait up to 20 seconds for its socket. Nothing runs without your approval in Tamio.',
+  offlineDesc: 'The Tamio app or its local MCP socket is not reachable. Check Settings › MCP › MCP server in Tamio.',
   offlineReason: 'Last error',
   offlineDetailsTitle: 'Connection details',
   offlineAppSection: 'Tamio app',
@@ -243,7 +257,7 @@ const en = {
   targetHosts: 'Selected servers',
   targetGroup: 'Group',
   targetTag: 'Tag',
-  targetAllHint: 'Runs on all {count} servers.',
+  targetAllHint: 'This will run on all {count} servers. Check the target before running.',
   targetSearchHosts: 'Search servers…',
   selectAll: 'Select all',
   clearSelection: 'Clear selection',
@@ -271,7 +285,7 @@ const en = {
   waitingTitle: 'Waiting for Tamio approval or result',
   waitingDesc: 'Approve or decline the request in Tamio. This can take as long as you need; the request is never cancelled automatically.',
   resultsTitle: 'Run results',
-  resultsSummary: 'Results from {count} servers',
+  resultsSummary: '{count} servers succeeded',
   resultsClear: 'Clear results',
   resultsEmpty: 'Tamio returned no results for this run.',
   exitCodeZero: 'exit 0',
@@ -282,7 +296,7 @@ const en = {
   resultTruncatedNote: 'Output was truncated by the Host at 50,000 characters.',
   resultOutputLabel: 'Output from {host}',
   resultNoOutput: 'No output',
-  commandDoneToast: 'Command finished on {count} servers.',
+  resultsIssues: '{ok} succeeded, {other} failed or returned no exit code',
   resultErrorLabel: 'Error',
 
   // Snippets
@@ -458,7 +472,7 @@ const zh = {
   // Shell
   appTitle: 'Tamio',
   panel: 'Tamio',
-  subtitle: '服务器、SSH 密钥、代码片段、端口转发与 MCP 接入 —— 所有更改和命令都需在 Tamio 中批准。',
+  subtitle: '管理 SSH 服务器、密钥、代码片段和端口转发。',
   refresh: '刷新',
   refreshing: '正在刷新…',
   retry: '重试',
@@ -492,6 +506,9 @@ const zh = {
   errTimeout: '请求等待 Tamio 超时。',
   errTamio: 'Tamio 报告了一个错误。',
   errNetwork: '无法连接 DSH Host，请确认 DSH 仍在运行。',
+  errOwner: '只有 DSH 所有者可以使用此面板。',
+  errSignIn: 'DSH 会话已过期，请重新登录并刷新面板。',
+  errTooLarge: '请求超过 256 KiB，请缩短输入后重试。',
   errHttp: 'Host 返回了意外的响应。',
   notificationsLabel: '通知',
   modalCloseLabel: '关闭对话框',
@@ -504,7 +521,7 @@ const zh = {
   tabKeys: 'SSH 密钥',
   tabForwards: '端口转发',
   tabActivity: '活动',
-  approvalHint: '更改和命令会发送给 Tamio，并在执行前等待你在 Tamio 中批准。凭据和密钥始终由 Tamio 掌管。',
+  approvalHint: '资源变更和命令执行需在 Tamio 中批准。手动登记的活动记录会直接保存。',
   statusConnected: '已连接',
   statusOffline: '离线',
   statusConnecting: '正在连接…',
@@ -515,7 +532,21 @@ const zh = {
   loadErrorTitle: '无法加载 Tamio',
 
   // MCP access card
+  settingsTitle: 'Tamio 连接设置',
+  settingsExpose: '没有同名服务时，自动注册 {name} MCP 服务',
+  settingsLoadingHint: '只影响本插件注册的服务。DSH 中已有的同名服务保留原配置。',
+  settingsEager: '立即加载',
+  settingsOnDemand: '按需加载',
+  settingsLaunch: '点击“连接 Tamio”时允许自动启动应用',
+  settingsHint: '保存后会重新加载插件。若已有 home 层共享配置，DSH 会同步更新其他配置档使用的共享设置。',
+  settingsReadOnly: '当前配置不支持在此编辑，请使用 cordis.patch.yml。',
+  settingsSaved: '设置已保存。',
+  settingsBusy: 'Tamio 有操作正在进行，请在完成后重试。',
+  settingsChanged: '设置已变更，请刷新后重新编辑。',
+  settingsError: 'DSH 无法保存设置，请检查配置覆盖项。',
   mcpTitle: 'MCP 接入',
+  mcpDisabledHint: '已关闭自动注册（exposeMcpTools）。面板仍可通过本地套接字连接 Tamio。',
+  offlineManualNote: '自动启动已关闭。请手动打开 Tamio，启用 MCP 服务后再连接。',
   mcpDesc: 'DSH 如何访问 Tamio 的 MCP 工具。重启会重新连接现有服务器；测试只会探测连接。',
   mcpRestart: '重启 MCP',
   mcpRestarting: '正在重启 MCP…',
@@ -529,23 +560,20 @@ const zh = {
   mcpNamespaceHint: '通过 {name} 工具命名空间提供。',
   mcpOwnerLabel: '归属',
   mcpOwner_plugin: '由本插件注册',
-  mcpOwner_configured: '现有 DSH 配置',
+  mcpOwner_configured: '已有 DSH 服务',
   mcpOwner_other: '由其他来源注册',
   mcpOwner_none: '未配置',
   mcpOwner_unknown: '未知',
   mcpRegistrationLabel: '注册情况',
-  mcpRegisteredByPlugin: '由本插件注册',
-  mcpRegisteredNotByPlugin: '由本插件之外注册',
-  mcpNotRegistered: '尚未注册 {name} 条目',
-  mcpExposed: '已暴露给 Agent',
   mcpNotExposed: '未暴露给 Agent',
   mcpManagerUnavailable: '此 DSH 配置中无法使用 MCP 管理器。',
   mcpToolLoadingLabel: '工具加载方式',
   mcpToolLoadingDefault: '默认',
-  mcpToolLoadingNotReported: '未报告（由 DSH 配置管理）',
+  mcpToolLoadingNotReported: '未报告',
   mcpMessageLabel: '消息',
   mcpLastErrorLabel: '最近错误',
   mcpReasonLabel: '原因',
+  mcpCleanupWarning: 'DSH 未能确认测试连接已关闭。',
   mcpTestPassed: 'MCP 测试通过。',
   mcpTestFailed: 'MCP 测试失败。',
   mcpTestDuration: '{ms} 毫秒',
@@ -565,7 +593,7 @@ const zh = {
 
   // Offline state
   offlineTitle: 'Tamio 尚未连接',
-  offlineDesc: '无法访问 Tamio 应用或它的本地 MCP 套接字。连接后 DSH 才能与 Tamio 通信；连接操作可能会在后台启动 Tamio，并最多等待 20 秒。未经你在 Tamio 中批准，不会执行任何操作。',
+  offlineDesc: '无法访问 Tamio 或其本地套接字。请确认已在 Tamio 的 Settings › MCP 中开启 MCP server。',
   offlineReason: '最近错误',
   offlineDetailsTitle: '连接详情',
   offlineAppSection: 'Tamio 应用',
@@ -682,7 +710,7 @@ const zh = {
   targetHosts: '选定服务器',
   targetGroup: '分组',
   targetTag: '标签',
-  targetAllHint: '将在全部 {count} 台服务器上运行。',
+  targetAllHint: '将在全部 {count} 台服务器上运行，请核对目标后再执行。',
   targetSearchHosts: '搜索服务器…',
   selectAll: '全选',
   clearSelection: '清除选择',
@@ -710,7 +738,7 @@ const zh = {
   waitingTitle: '正在等待 Tamio 批准或返回结果',
   waitingDesc: '请在 Tamio 中批准或拒绝此请求。无论需要多久，请求都不会被自动取消。',
   resultsTitle: '运行结果',
-  resultsSummary: '来自 {count} 台服务器的结果',
+  resultsSummary: '{count} 台服务器运行成功',
   resultsClear: '清除结果',
   resultsEmpty: 'Tamio 没有返回本次运行的结果。',
   exitCodeZero: '退出码 0',
@@ -721,7 +749,7 @@ const zh = {
   resultTruncatedNote: 'Host 已将输出截断至 50,000 个字符。',
   resultOutputLabel: '{host} 的输出',
   resultNoOutput: '无输出',
-  commandDoneToast: '命令已在 {count} 台服务器上完成。',
+  resultsIssues: '{ok} 台成功，{other} 台失败或未返回退出码',
   resultErrorLabel: '错误',
 
   // Snippets
@@ -910,7 +938,9 @@ class ApiError extends Error {
 async function callApi(op, args) {
   let response
   try {
-    response = await fetch('/tamio/api', {
+    response = await fetch('tamio/api', {
+      mode: 'same-origin',
+      redirect: 'error',
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'same-origin',
@@ -920,12 +950,10 @@ async function callApi(op, args) {
     throw new ApiError('NETWORK', '', 0)
   }
   let payload = null
-  let parsed = false
   try {
     payload = await response.json()
-    parsed = true
   } catch (error) {
-    parsed = false
+    throw new ApiError('HTTP_' + response.status, '', response.status)
   }
   // Domain failures (and request-level 403/405/415/413 answers) carry a JSON
   // error body, so the JSON is inspected before the HTTP status is considered.
@@ -934,19 +962,24 @@ async function callApi(op, args) {
       const code = asText(payload.error.code) || ('HTTP_' + response.status)
       throw new ApiError(code, asText(payload.error.message), response.status)
     }
-    if (payload.ok === true) return payload.data
+    if (response.ok && payload.ok === true) return payload.data
   }
-  if (!parsed) throw new ApiError('HTTP_' + response.status, '', response.status)
   throw new ApiError('HTTP_' + response.status, '', response.status)
 }
 
 function errorMessage(error, t) {
   const code = error && typeof error.code === 'string' ? error.code : ''
   const detail = error && typeof error.message === 'string' ? error.message.trim() : ''
+  if (error && error.status === 401) return t('errSignIn')
+  if (code === 'FORBIDDEN' || (error && error.status === 403)) return t('errOwner')
+  if (error && error.status === 413) return t('errTooLarge')
   if (code === 'TAMIO_UNAVAILABLE') return t('errUnavailable')
   if (code === 'TAMIO_DECLINED') return t('errDeclined')
   if (code === 'TAMIO_TIMEOUT') return t('errTimeout')
   if (code === 'TAMIO_ERROR') return detail || t('errTamio')
+  if (code === 'TAMIO_BUSY') return t('settingsBusy')
+  if (code === 'SETTINGS_CHANGED') return t('settingsChanged')
+  if (code === 'SETTINGS_ERROR') return t('settingsError')
   if (code === 'NETWORK') return t('errNetwork')
   if (code === 'BAD_REQUEST') return detail || t('errHttp')
   if (code.indexOf('HTTP_') === 0) return detail ? t('errHttp') + ' (' + detail + ')' : t('errHttp')
@@ -2031,7 +2064,9 @@ const CSS = `
 .dsh-tamio-approvalIcon { flex: none; display: inline-flex; margin-top: 1.5px; color: var(--dsw-alias-state-business-primary, inherit); }
 
 /* MCP card --------------------------------------------------------------- */
-.dsh-tamio-mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
+.dsh-tamio-mcpMessages:empty { display: none; }
+.dsh-tamio-cardTitle .dsh-tamio-mcpToggle { font: inherit; color: inherit; }
+.dsh-tamio-mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 20px; }
 .dsh-tamio-mcpItem { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dsh-tamio-mcpLabel { font-size: 11px; line-height: 17px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--dsw-alias-label-tertiary, inherit); }
 .dsh-tamio-mcpValue { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, inherit); overflow-wrap: anywhere; }
@@ -2376,6 +2411,7 @@ function McpTestResult({ t, testState }) {
   }
   const data = isObject(testState.data) ? testState.data : {}
   const ok = data.ok === true
+  const cleanupError = asText(data.cleanupError)
   const toolNames = asArray(data.toolNames).map(item => asText(item)).filter(Boolean)
   const serverInfo = isObject(data.serverInfo) ? data.serverInfo : null
   const serverName = asText(serverInfo && serverInfo.name)
@@ -2398,12 +2434,20 @@ function McpTestResult({ t, testState }) {
     h('span', null, ok ? t('mcpTestPassed') : t('mcpTestFailed'))),
   summary ? h('div', { className: 'dsh-tamio-mcpSub', style: { marginTop: '4px' } }, summary) : null,
   message ? h('p', { className: 'dsh-tamio-alertText', style: { marginTop: '4px' } }, message) : null,
+  cleanupError || data.closeConfirmed === false
+    ? h(Alert, { tone: 'warn' }, cleanupError || t('mcpCleanupWarning')) : null,
   ok && toolNames.length === 0 ? h('p', { className: 'dsh-tamio-note', style: { marginTop: '4px' } }, t('mcpTestNoTools')) : null,
   truncated ? h('p', { className: 'dsh-tamio-note dsh-tamio-note--warn', style: { marginTop: '4px' } }, t('mcpTestTruncated')) : null,
   toolNames.length > 0
     ? h('div', { className: 'dsh-tamio-toolNames' },
       toolNames.map((name, index) => h('span', { key: name + '#' + index, className: 'dsh-tamio-toolName' }, name)))
     : null)
+}
+
+function mcpMessage(mcp, t) {
+  if (mcp.managerAvailable === false) return t('mcpManagerUnavailable')
+  if (mcp.registrationEnabled === false && !mcp.exists) return t('mcpDisabledHint')
+  return asText(mcp.message)
 }
 
 function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionError }) {
@@ -2420,20 +2464,33 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
   const toolCount = finiteNumber(mcpStatus.toolCount) !== null ? mcpStatus.toolCount : null
   // toolLoading is only meaningful for a row this plugin registered; an
   // existing DSH-configured row does not report one.
-  const toolLoading = asText(mcp.toolLoading) || (registeredByPlugin ? t('mcpToolLoadingDefault') : t('mcpToolLoadingNotReported'))
+  const toolLoading = !exists ? '—'
+    : mcp.toolLoading === 'on-demand' ? t('settingsOnDemand')
+      : mcp.toolLoading === 'eager' ? t('settingsEager')
+        : registeredByPlugin ? t('mcpToolLoadingDefault') : t('mcpToolLoadingNotReported')
   const state = asText(mcpStatus.state)
-  const message = asText(mcp.message)
+  const message = mcpMessage(mcp, t)
   const lastError = asText(mcpStatus.lastError)
   const reason = asText(mcpStatus.reason)
   const restartBusy = busyKeys.has('mcp.restart')
   const testBusy = busyKeys.has('mcp.test')
-  const blocked = !managerAvailable
+  const blocked = !managerAvailable || !exists
+  const [expanded, setExpanded] = useState(false)
+  const detailsId = React.useId()
+  const label = state ? mcpStateLabel(state, t) : exists ? t('unknown') : t('mcpOwner_none')
 
   return h('section', { className: 'dsh-tamio-card dsh-tamio-card--pad', 'aria-label': t('mcpTitle') },
     h('div', { className: 'dsh-tamio-cardHead' },
-      h('div', { style: { minWidth: 0 } },
-        h('h2', { className: 'dsh-tamio-cardTitle' }, t('mcpTitle')),
-        h('p', { className: 'dsh-tamio-cardDesc' }, t('mcpDesc'))),
+      h('div', { className: 'dsh-tamio-cardActions' },
+        h('h2', { className: 'dsh-tamio-cardTitle' },
+          h('button', {
+            type: 'button', className: 'dsh-tamio-disclosureBtn dsh-tamio-mcpToggle',
+            'aria-controls': detailsId, 'aria-expanded': expanded,
+            onClick: () => setExpanded(prev => !prev),
+          }, h(IconChevronRight, { size: 14 }), t('mcpTitle'))),
+        h(Badge, { tone: mcpStateTone(state), dot: true }, label),
+        h('span', { className: 'dsh-tamio-note' },
+          serverName + (exists ? ' · ' + (toolCount === null ? t('mcpToolsLabel') + ' ' + t('unknown') : t('mcpToolCount', { count: toolCount })) : ''))),
       h('div', { className: 'dsh-tamio-cardActions' },
         h(Button, {
           variant: 'outline', size: 'sm', icon: h(IconActivity, { size: 13 }),
@@ -2443,20 +2500,15 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
           variant: 'outline', size: 'sm', icon: h(IconRefresh, { size: 13 }),
           busy: restartBusy, disabled: testBusy || blocked, onClick: onRestart,
         }, restartBusy ? t('mcpRestarting') : t('mcpRestart')))),
-    h('div', { className: 'dsh-tamio-cardBody dsh-tamio-mcpGrid' },
-      h(McpItem, { label: t('mcpStateLabel') },
-        h(Badge, { tone: mcpStateTone(state), dot: true }, state ? mcpStateLabel(state, t) : t('unknown'))),
-      h(McpItem, { label: t('mcpServerLabel') }, serverName),
-      h(McpItem, { label: t('mcpToolsLabel') },
-        toolCount !== null ? t('mcpToolCount', { count: toolCount }) : t('unknown'),
-        exposed ? h('span', { className: 'dsh-tamio-mcpSub' }, t('mcpNamespaceHint', { name: serverName })) : null),
-      h(McpItem, { label: t('mcpOwnerLabel') }, mcpOwnerLabel(mcp.owner, t)),
-      h(McpItem, { label: t('mcpRegistrationLabel') },
-        registeredByPlugin ? t('mcpRegisteredByPlugin') : exists ? t('mcpRegisteredNotByPlugin') : t('mcpNotRegistered', { name: serverName }),
-        h('span', { className: 'dsh-tamio-mcpSub' }, exposed ? t('mcpExposed') : t('mcpNotExposed'))),
-      h(McpItem, { label: t('mcpToolLoadingLabel') }, toolLoading)),
+    h('div', { id: detailsId, hidden: !expanded, className: 'dsh-tamio-cardBody' },
+      h('p', { className: 'dsh-tamio-cardDesc' }, t('mcpDesc')),
+      h('div', { className: 'dsh-tamio-cardBody dsh-tamio-mcpGrid' },
+        h(McpItem, { label: t('mcpOwnerLabel') }, mcpOwnerLabel(mcp.owner, t)),
+        h(McpItem, { label: t('mcpRegistrationLabel') },
+          exposed ? t('mcpNamespaceHint', { name: serverName }) : t('mcpNotExposed')),
+        h(McpItem, { label: t('mcpToolLoadingLabel') }, toolLoading))),
     h('div', { className: 'dsh-tamio-mcpMessages' },
-      message ? h(Alert, { tone: 'info' },
+      message && (expanded || mcp.registrationEnabled !== false) ? h(Alert, { tone: 'info' },
         h('strong', { className: 'dsh-tamio-alertTitle' }, t('mcpMessageLabel')),
         h('p', { className: 'dsh-tamio-alertText' }, message)) : null,
       lastError ? h(Alert, { tone: 'error' },
@@ -2465,7 +2517,6 @@ function McpCard({ t, status, busyKeys, onRestart, onTest, testState, actionErro
       reason ? h(Alert, { tone: 'warn' },
         h('strong', { className: 'dsh-tamio-alertTitle' }, t('mcpReasonLabel')),
         h('p', { className: 'dsh-tamio-alertText' }, reason)) : null,
-      !managerAvailable ? h(Alert, { tone: 'warn' }, h('p', { className: 'dsh-tamio-alertText' }, t('mcpManagerUnavailable'))) : null,
       actionError ? h(Alert, { tone: 'error' }, h('p', { className: 'dsh-tamio-alertText' }, actionError)) : null),
     h(McpTestResult, { t: t, testState: testState }))
 }
@@ -2498,7 +2549,7 @@ function OfflinePanel({ t, status, offlineReason, busyKeys, refreshing, onConnec
     [t('mcpStateLabel'), asText(mcpStatus.state) ? mcpStateLabel(mcpStatus.state, t) : ''],
     [t('mcpOwnerLabel'), asText(mcp.owner) ? mcpOwnerLabel(mcp.owner, t) : ''],
     [t('mcpServerLabel'), asText(mcp.serverName)],
-    [t('mcpMessageLabel'), asText(mcp.message)],
+    [t('mcpMessageLabel'), mcpMessage(mcp, t)],
     [t('mcpLastErrorLabel'), asText(mcpStatus.lastError)],
     [t('mcpReasonLabel'), asText(mcpStatus.reason)],
   ].filter(row => row[1])
@@ -2526,7 +2577,7 @@ function OfflinePanel({ t, status, offlineReason, busyKeys, refreshing, onConnec
       }, connecting ? t('connecting') : t('connect')),
       h(Button, { variant: 'outline', busy: refreshing, disabled: connecting, onClick: onRetry },
         refreshing ? t('retrying') : t('retry'))),
-    h('p', { className: 'dsh-tamio-offlineNote' }, t('offlineConnectNote')),
+    h('p', { className: 'dsh-tamio-offlineNote' }, info.launchOnConnect === false ? t('offlineManualNote') : t('offlineConnectNote')),
     h('div', { className: 'dsh-tamio-detailsSection' },
       h('h3', { className: 'dsh-tamio-sectionTitle' }, t('offlineDetailsTitle')),
       !hasStatus ? h('p', { className: 'dsh-tamio-note' }, t('offlineStatusUnavailable')) : null,
@@ -2556,7 +2607,7 @@ function useTargetSelection(hosts, control) {
   const hostList = useMemo(() => normalizeHosts(hosts), [hosts])
   const groups = useMemo(() => uniqueStrings(hostList.map(host => asText(host.group)).filter(Boolean)).sort((a, b) => a.localeCompare(b)), [hostList])
   const tags = useMemo(() => uniqueStrings(hostList.reduce((all, host) => all.concat(asArray(host.tags).map(item => asText(item))), []).filter(Boolean)).sort((a, b) => a.localeCompare(b)), [hostList])
-  const [local, setLocal] = useState({ mode: 'all', selected: [], group: '', tag: '' })
+  const [local, setLocal] = useState({ mode: 'hosts', selected: [], group: '', tag: '' })
   const mode = control ? control.mode : local.mode
   const selected = control ? control.selected : local.selected
   const group = control ? control.group : local.group
@@ -2609,8 +2660,9 @@ function buildTargets(selection) {
     const chosen = uniqueStrings(selected.filter(ref => valid.has(ref)))
     return chosen.length > 0 ? { targets: { hosts: chosen } } : { errorKey: 'targetRequired' }
   }
-  if (mode === 'group') return group ? { targets: { group: group } } : { errorKey: 'targetRequired' }
-  return tag ? { targets: { tag: tag } } : { errorKey: 'targetRequired' }
+  if (mode === 'group' && group && hostList.some(host => host.group === group)) return { targets: { group } }
+  if (mode === 'tag' && tag && hostList.some(host => asArray(host.tags).includes(tag))) return { targets: { tag } }
+  return { errorKey: 'targetRequired' }
 }
 
 function TargetFields({ t, selection, onGoServers, error, disabled = false, idPrefix = 'tamio-target' }) {
@@ -2618,10 +2670,10 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
   const { hostList, groups, tags, mode, setMode, selected, setSelected, group, setGroup, tag, setTag } = selection
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const modeOptions = [
-    { value: 'all', label: t('targetAll') },
     { value: 'hosts', label: t('targetHosts') },
     { value: 'group', label: t('targetGroup') },
     { value: 'tag', label: t('targetTag') },
+    { value: 'all', label: t('targetAll') },
   ]
   const query = search.trim().toLowerCase()
   const visibleHosts = hostList.filter(host => {
@@ -2709,7 +2761,7 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
       ? h('div', { className: 'dsh-tamio-checkListEmpty' },
         h('p', { className: 'dsh-tamio-note' }, t('targetNoHosts')),
         onGoServers ? h(Button, { variant: 'outline', size: 'sm', onClick: onGoServers, className: 'dsh-tamio-gapTop' }, t('goToServers')) : null)
-      : h('p', { className: 'dsh-tamio-note' }, t('targetAllHint', { count: hostList.length }))
+      : h(Alert, { tone: 'warn' }, t('targetAllHint', { count: hostList.length }))
   }
 
   return h('div', { className: 'dsh-tamio-targetPanel' },
@@ -2724,7 +2776,7 @@ function TargetFields({ t, selection, onGoServers, error, disabled = false, idPr
         options: modeOptions,
       })),
     body,
-    error ? h('p', { className: 'dsh-tamio-fieldError', role: 'alert' }, error) : null)
+    error && buildTargets(selection).errorKey ? h('p', { className: 'dsh-tamio-fieldError', role: 'alert' }, error) : null)
 }
 
 function WaitingPanel({ t }) {
@@ -2760,6 +2812,15 @@ function RunResultCard({ t, result }) {
     output
       ? h('pre', { className: 'dsh-tamio-output', tabIndex: 0, 'aria-label': t('resultOutputLabel', { host: host }) }, output)
       : h('p', { className: 'dsh-tamio-note' }, t('resultNoOutput')))
+}
+
+function summarizeRun(results, t) {
+  const count = results.length
+  if (!count) return { tone: 'info', message: t('resultsEmpty') }
+  const ok = results.filter(result => result.exitCode === 0 && !result.error).length
+  return ok === count
+    ? { tone: 'success', message: t('resultsSummary', { count }) }
+    : { tone: 'error', message: t('resultsIssues', { ok, other: count - ok }) }
 }
 
 function ResultsList({ t, results }) {
@@ -3369,7 +3430,7 @@ function CommandTab({
     if (Object.keys(next).length > 0) return
     const payload = {
       targets: built.targets,
-      command: command.trim(),
+      command,
       sudo: !!sudo,
       timeout: timeoutNumber,
       concurrency: concurrencyNumber,
@@ -3445,7 +3506,7 @@ function CommandTab({
         h('div', { className: 'dsh-tamio-resultsHead' },
           h('h2', { className: 'dsh-tamio-resultsTitle' }, t('resultsTitle')),
           runState.status === 'done'
-            ? h('span', { className: 'dsh-tamio-note' }, t('resultsSummary', { count: asArray(runState.results).length }))
+            ? h('span', { className: 'dsh-tamio-note' }, summarizeRun(runState.results, t).message)
             : null,
           h(Button, { variant: 'ghost', size: 'sm', disabled: !!running, onClick: onClearResults }, t('resultsClear'))),
         running ? h(WaitingPanel, { t: t }) : null,
@@ -3705,7 +3766,7 @@ function SnippetRunModal({ t, snippet, hosts, onClose, reportError, afterRun, on
         ? h('section', { className: 'dsh-tamio-results', 'aria-live': 'polite' },
           h('div', { className: 'dsh-tamio-resultsHead' },
             h('h3', { className: 'dsh-tamio-resultsTitle' }, t('resultsTitle')),
-            h('span', { className: 'dsh-tamio-note' }, t('resultsSummary', { count: results.length }))),
+            h('span', { className: 'dsh-tamio-note' }, summarizeRun(results, t).message)),
           h(ResultsList, { t: t, results: results }))
         : null))
 }
@@ -4468,7 +4529,7 @@ function RecordActivityModal({ t, hosts, onClose, onSubmit }) {
 // modal orchestration, toasts and the busy-key bookkeeping for mutations.
 
 function initialCommandForm() {
-  return { targetMode: 'all', selectedHosts: [], group: '', tag: '', sudo: false, timeout: '300', concurrency: '8', task: '' }
+  return { targetMode: 'hosts', selectedHosts: [], group: '', tag: '', sudo: false, timeout: '300', concurrency: '8', task: '' }
 }
 
 function TamioPage({ t }) {
@@ -4501,6 +4562,7 @@ function TamioPage({ t }) {
   const mountedRef = useRef(true)
   const toastSeq = useRef(0)
   const toastTimers = useRef(new Map())
+  const overviewReqRef = useRef(0)
   const activityReqRef = useRef(0)
   const tabRef = useRef(tab)
   const offlineRef = useRef(offline)
@@ -4519,6 +4581,7 @@ function TamioPage({ t }) {
       mountedRef.current = false
       for (const timer of toastTimers.current.values()) clearTimeout(timer)
       toastTimers.current.clear()
+      overviewReqRef.current += 1
       activityReqRef.current += 1
     }
   }, [])
@@ -4534,7 +4597,7 @@ function TamioPage({ t }) {
   }
 
   const pushToast = (tone, message) => {
-    if (!message) return
+    if (!message || !mountedRef.current) return
     const id = ++toastSeq.current
     setToasts(list => list.concat([{ id: id, tone: tone, message: message }]).slice(-4))
     const timer = setTimeout(() => {
@@ -4553,13 +4616,15 @@ function TamioPage({ t }) {
 
   // ---- Connection and unavailable handling --------------------------------
   const handleUnavailable = err => {
+    const request = ++overviewReqRef.current
+    activityReqRef.current += 1
     setOffline(true)
     setOfflineReason(asText(err && err.message))
     setModal(null)
     setConfirm(null)
     // Best effort: refresh the status details shown in the offline panel.
     callApi('status').then(fresh => {
-      if (mountedRef.current && isObject(fresh)) setStatus(fresh)
+      if (mountedRef.current && request === overviewReqRef.current && isObject(fresh)) setStatus(fresh)
     }).catch(() => {})
   }
   handleUnavailableRef.current = handleUnavailable
@@ -4582,10 +4647,19 @@ function TamioPage({ t }) {
     setOfflineReason('')
   }
 
-  const reloadOverview = async () => {
-    const data = await callApi('overview')
-    applyOverview(data)
-    return data
+  // Refreshes can overlap a mutation or reconnect. Only the latest snapshot
+  // may replace the visible list or switch the panel to offline.
+  const reloadOverview = async (request = ++overviewReqRef.current) => {
+    try {
+      const data = await callApi('overview')
+      if (request !== overviewReqRef.current) return false
+      applyOverview(data)
+      setLoadError('')
+      return true
+    } catch (err) {
+      if (request !== overviewReqRef.current) return false
+      throw err
+    }
   }
 
   // ---- Activity loading (lazy) --------------------------------------------
@@ -4618,8 +4692,10 @@ function TamioPage({ t }) {
       setInitialLoading(true)
     }
     setLoadError('')
+    const request = ++overviewReqRef.current
     try {
       const fresh = await callApi('status')
+      if (request !== overviewReqRef.current) return
       if (isObject(fresh)) setStatus(fresh)
       const ready = !!(fresh && isObject(fresh.socket) && fresh.socket.connected) || !!(fresh && isObject(fresh.app) && fresh.app.socketExists)
       if (!ready) {
@@ -4628,8 +4704,7 @@ function TamioPage({ t }) {
         setOfflineReason('')
         return
       }
-      const data = await callApi('overview')
-      applyOverview(data)
+      if (!await reloadOverview(request)) return
       if (mode === 'refresh') {
         const filter = filterRef.current
         if (tabRef.current === 'activity' || activityRef.current.status !== 'idle') {
@@ -4637,6 +4712,7 @@ function TamioPage({ t }) {
         }
       }
     } catch (err) {
+      if (request !== overviewReqRef.current) return
       if (err && err.code === 'TAMIO_UNAVAILABLE') {
         handleUnavailableRef.current(err)
       } else {
@@ -4700,7 +4776,9 @@ function TamioPage({ t }) {
     if (busyRef.current.has('connect')) return
     markBusy('connect', true)
     setLoadError('')
+    const request = ++overviewReqRef.current
     callApi('connect').then(fresh => {
+      if (request !== overviewReqRef.current) return
       if (isObject(fresh)) setStatus(fresh)
       const ready = !!(fresh && isObject(fresh.socket) && fresh.socket.connected)
       if (!ready) {
@@ -4709,10 +4787,9 @@ function TamioPage({ t }) {
         pushToast('error', t('connectNotReady'))
         return undefined
       }
-      return callApi('overview')
-    }).then(data => {
-      if (!data) return
-      applyOverview(data)
+      return reloadOverview(request)
+    }).then(applied => {
+      if (!applied) return
       pushToast('success', t('connectedToast'))
       const filter = filterRef.current
       // While the Activity tab is open the offline->online effect reloads it;
@@ -4721,6 +4798,7 @@ function TamioPage({ t }) {
         loadActivityRef.current(filter.host, filter.limit)
       }
     }).catch(err => {
+      if (request !== overviewReqRef.current) return
       if (err && err.code === 'TAMIO_UNAVAILABLE') handleUnavailableRef.current(err)
       else pushToast('error', errorMessage(err, t))
     }).finally(() => { markBusy('connect', false) })
@@ -4728,6 +4806,7 @@ function TamioPage({ t }) {
 
   // ---- Refresh helpers after mutations ------------------------------------
   const reloadWithToast = () => {
+    if (!mountedRef.current) return
     reloadOverview().catch(err => {
       const message = reportError(err)
       if (!(err && err.code === 'TAMIO_UNAVAILABLE')) pushToast('error', message)
@@ -4735,10 +4814,7 @@ function TamioPage({ t }) {
   }
 
   const afterRunReload = () => {
-    reloadOverview().catch(err => {
-      const message = reportError(err)
-      if (!(err && err.code === 'TAMIO_UNAVAILABLE')) pushToast('error', message)
-    })
+    reloadWithToast()
     const current = activityRef.current
     const filter = filterRef.current
     if (current && current.status !== 'idle' && !offlineRef.current) {
@@ -4753,10 +4829,32 @@ function TamioPage({ t }) {
     })
   }
 
+  // A restart returns before DSH finishes negotiating. Follow only transient
+  // states, without reloading hosts or reopening the Tamio socket.
+  const mcpState = status?.mcp?.status?.state
+  useEffect(() => {
+    if (mcpState !== 'connecting' && mcpState !== 'reconnecting') return
+    let cancelled = false
+    let timer
+    const poll = async () => {
+      try {
+        const fresh = await callApi('status')
+        if (cancelled || !isObject(fresh?.mcp)) return
+        setStatus(prev => ({ ...prev, mcp: fresh.mcp }))
+        if (fresh.mcp.status?.state === mcpState) timer = setTimeout(poll, 2500)
+      } catch {
+        // Manual refresh remains available after a Host/network error.
+      }
+    }
+    timer = setTimeout(poll, 1000)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [mcpState])
+
   // ---- MCP actions ---------------------------------------------------------
   const restartMcp = () => {
     if (busyRef.current.has('mcp.restart')) return
     markBusy('mcp.restart', true)
+    setMcpTest(null)
     setMcpActionError('')
     callApi('mcp.restart').then(fresh => {
       if (isObject(fresh)) setStatus(fresh)
@@ -4953,7 +5051,8 @@ function TamioPage({ t }) {
     callApi('command.run', payload).then(data => {
       const results = asArray(data).filter(isObject)
       setRunState({ status: 'done', results: results, error: '', command: payload.command, at: Date.now() })
-      pushToast('success', t('commandDoneToast', { count: results.length }))
+      const summary = summarizeRun(results, t)
+      pushToast(summary.tone, summary.message)
       afterRunReload()
     }).catch(err => {
       const message = reportError(err)
@@ -5221,11 +5320,94 @@ function TamioRoot(props) {
 }
 
 
+// DSH owns this page and the persistence of the active plugin row.
+function TamioSettings({ t, view }) {
+  if (view === 'summary') return t('settingsTitle')
+  return h(SettingsForm, { t })
+}
+
+function SettingsForm({ t }) {
+  const [initial, setInitial] = useState(null)
+  const [draft, setDraft] = useState(null)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(true)
+  const request = useRef(0)
+  const uid = React.useId()
+
+  const load = async save => {
+    const current = ++request.current
+    setBusy(true)
+    setError('')
+    setSaved(false)
+    try {
+      if (save) {
+        const { revision, exposeMcpTools, launchOnConnect, toolLoading } = draft
+        await callApi('settings.save', { revision, exposeMcpTools, launchOnConnect, toolLoading })
+      }
+      const data = await callApi('settings.get')
+      if (request.current !== current) return
+      setInitial(data)
+      setDraft(data)
+      setSaved(save)
+    } catch (err) {
+      if (request.current === current) setError(errorMessage(err, t))
+    } finally {
+      if (request.current === current) setBusy(false)
+    }
+  }
+  useEffect(() => {
+    load(false)
+    return () => { request.current++ }
+  }, [])
+
+  const change = patch => {
+    setDraft(prev => ({ ...prev, ...patch }))
+    setSaved(false)
+  }
+  const disabled = busy || !draft?.editable
+  const changed = draft && ['exposeMcpTools', 'launchOnConnect', 'toolLoading'].some(key => draft[key] !== initial[key])
+  return h('section', { className: 'dsh-tamio-form', 'aria-label': t('settingsTitle'), 'aria-busy': busy },
+    h('style', null, CSS),
+    h('h3', { className: 'dsh-tamio-cardTitle' }, t('settingsTitle')),
+    draft ? h(React.Fragment, null,
+      h(Checkbox, {
+        label: t('settingsExpose', { name: draft.mcpServerName }), checked: draft.exposeMcpTools,
+        disabled, onChange: exposeMcpTools => change({ exposeMcpTools }),
+      }),
+      h(Field, { id: uid, label: t('mcpToolLoadingLabel'), hint: t('settingsLoadingHint') },
+        h(Select, {
+          value: draft.toolLoading, disabled: disabled || !draft.exposeMcpTools,
+          onChange: event => change({ toolLoading: event.target.value }),
+        }, h('option', { value: 'eager' }, t('settingsEager')),
+        h('option', { value: 'on-demand' }, t('settingsOnDemand')))),
+      h(Checkbox, {
+        label: t('settingsLaunch'), checked: draft.launchOnConnect, disabled,
+        onChange: launchOnConnect => change({ launchOnConnect }),
+      }),
+      h('p', { className: 'dsh-tamio-note' }, t(draft.editable ? 'settingsHint' : 'settingsReadOnly')),
+      h('div', { className: 'dsh-tamio-cardActions' },
+        h(Button, { variant: 'primary', disabled: disabled || !changed, busy, onClick: () => load(true) },
+          busy ? t('saving') : t('save')),
+        saved ? h('span', { role: 'status' }, t('settingsSaved')) : null))
+      : busy ? h(LoadingBlock, { label: t('loading') }) : null,
+    error ? h(Alert, {
+      action: h(Button, { variant: 'outline', disabled: busy, onClick: () => load(false) }, t('refresh')),
+    }, error) : null)
+}
+
+
 // Cordis entry for the browser half: one localized dictionary, the global main
 // panel keyed 'tamio', and the matching sidebar.panellist entry (order 12).
 function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh: zh, en: en }), 'tamio: locale dictionaries')
   boundT = ctx.locale.bind(NS)
+
+  ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+    name: 'plugins.bundle.config',
+    key: 'dsh-tamio',
+    locale: NS,
+  }, TamioSettings))
 
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',

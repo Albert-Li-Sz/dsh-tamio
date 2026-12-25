@@ -33,6 +33,7 @@ test('index exports the Host plugin contract and registers exactly one owned API
       return dispose
     },
     inject(services, callback) {
+      if (services[0] === 'configEditor') return
       assert.deepEqual(services, ['mcpManager'])
       callback({
         mcpManager: manager,

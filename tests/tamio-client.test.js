@@ -228,3 +228,60 @@ test('server-side JSON-RPC errors reject with a readable message', async () => {
     await server.close()
   }
 })
+
+test('disconnect during connection cancels setup and permits immediate reconnect', { timeout: 3000 }, async () => {
+  const server = await startMockTamio()
+  const client = new TamioClient({ socketPath: server.socketPath })
+  try {
+    const pending = client.connect()
+    client.disconnect()
+    const later = client.connect()
+    await assert.rejects(pending, { code: 'TAMIO_UNAVAILABLE' })
+    assert.equal((await later).socket.connected, true)
+    assert.equal(server.requests.filter(req => req.method === 'initialize').length, 1)
+  } finally {
+    client.disconnect()
+    await server.close()
+  }
+})
+
+test('a server ping sharing an approval request id cannot resolve that request', { timeout: 3000 }, async () => {
+  const server = await startMockTamio({
+    onMessage(message, socket) {
+      if (message.method === 'tools/call') {
+        socket.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, method: 'ping' }) + '\n')
+        return 'handled'
+      }
+      if (message.result) {
+        assert.deepEqual(message.result, {})
+        respond(socket, message.id, { structuredContent: { approved: true } })
+        return 'handled'
+      }
+    },
+  })
+  const client = new TamioClient({ socketPath: server.socketPath })
+  try {
+    assert.deepEqual(await client.callTool('approval_bound', {}, { timeoutMs: 1000 }), { approved: true })
+  } finally {
+    client.disconnect()
+    await server.close()
+  }
+})
+
+test('malformed messages terminate approval waits without replaying the call', { timeout: 3000 }, async () => {
+  const server = await startMockTamio({
+    onToolCall(message, socket) {
+      socket.write('invalid-json\n')
+      return 'handled'
+    },
+  })
+  const client = new TamioClient({ socketPath: server.socketPath })
+  try {
+    await assert.rejects(client.callTool('approval_bound', {}, { timeoutMs: 0 }), /malformed/)
+    assert.equal(client.connected, false)
+    assert.equal(server.requests.filter(req => req.method === 'tools/call').length, 1)
+  } finally {
+    client.disconnect()
+    await server.close()
+  }
+})
